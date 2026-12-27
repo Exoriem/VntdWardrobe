@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>VntdWardrobe</AssemblyName>
     <RootNamespace>VntdWardrobe</RootNamespace>
-    <Version>2.5.0</Version>
+    <Version>2.7.1</Version>
     <Product>Vntd Wardrobe</Product>
     <AssemblyTitle>Vntd Wardrobe</AssemblyTitle>
     <ApplicationIcon>app.ico</ApplicationIcon>

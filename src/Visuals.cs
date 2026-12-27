@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -35,6 +36,57 @@ public static class Motion
         e.RenderTransform = move;
         e.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, time) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
         move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(from, 0, time) { EasingFunction = ease });
+    }
+}
+
+/// <summary>Kółko myszy przewija listę płynnie, zamiast przeskakiwać o całe wiersze.</summary>
+public static class SmoothWheel
+{
+    public static void Attach(ListBox list) => list.Loaded += (_, _) =>
+    {
+        if (Find(list) is not { Content: UIElement inside } scroll || Attached.Contains(scroll)) return;
+        Attached.Add(scroll);
+        double target = 0, at = 0;
+        TimeSpan last = default;
+        var moving = false;
+
+        void Stop() { if (moving) { moving = false; CompositionTarget.Rendering -= Frame; } }
+        void Frame(object? s, EventArgs e)
+        {
+            var time = ((RenderingEventArgs)e).RenderingTime;
+            if (time == last) return;
+            var step = last == default ? 0.016 : Math.Min(0.05, (time - last).TotalSeconds);
+            last = time;
+            at += (target - at) * (1 - Math.Exp(-step / 0.055));
+            if (Math.Abs(target - at) < 0.5) { at = target; Stop(); }
+            scroll.ScrollToVerticalOffset(at);
+        }
+
+        inside.MouseWheel += (_, e) =>
+        {
+            e.Handled = true;
+            var lines = SystemParameters.WheelScrollLines;
+            var by = -e.Delta / 120.0 * (lines < 0 ? scroll.ViewportHeight * 0.9 : lines * 38);
+            if (!moving) at = target = scroll.VerticalOffset;
+            target = Math.Clamp(target + by, 0, scroll.ScrollableHeight);
+            if (!SystemParameters.ClientAreaAnimation) { Stop(); scroll.ScrollToVerticalOffset(target); return; }
+            if (moving) return;
+            moving = true;
+            last = default;
+            CompositionTarget.Rendering += Frame;
+        };
+        // Chwycenie paska albo klawisz przejmuje przewijanie.
+        scroll.PreviewMouseDown += (_, _) => Stop();
+        scroll.PreviewKeyDown += (_, _) => Stop();
+    };
+
+    static readonly HashSet<ScrollViewer> Attached = [];
+
+    static ScrollViewer? Find(DependencyObject o)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++)
+            if (VisualTreeHelper.GetChild(o, i) is var c && (c as ScrollViewer ?? Find(c)) is { } hit) return hit;
+        return null;
     }
 }
 

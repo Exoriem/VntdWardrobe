@@ -15,6 +15,7 @@ public partial class StockView
     void InitDrag()
     {
         Watch<Purchase>(List, _ => true);
+        List.PreviewMouseLeftButtonDown += Pick_Down;
         Watch<GroupRow>(groupList, g => !string.IsNullOrEmpty(g.Key));
     }
 
@@ -30,8 +31,10 @@ public partial class StockView
             // Zwykłe kliknięcie przedmiotu, bez przeciągania, otwiera jego kartę.
             var clicked = pressed as Purchase;
             pressed = null;
-            // Nazwa i grupa mają własne kliknięcie.
-            if (clicked is not null && !OnInline(e.OriginalSource) && ReferenceEquals(RowUnder(e.OriginalSource), clicked)) Dispatcher.BeginInvoke(() => Opened?.Invoke(clicked));
+            // Nazwa, grupa i cena sprzedaży mają własne kliknięcie.
+            if (clicked is null || !ReferenceEquals(RowUnder(e.OriginalSource), clicked)) return;
+            if (!OnInline(e.OriginalSource)) Dispatcher.BeginInvoke(() => Opened?.Invoke(clicked));
+            else if (List.SelectedItems.Count > 1) List.SelectedItem = clicked; // zmiana dotyczy tylko klikniętej rzeczy
         };
         list.PreviewMouseMove += (_, e) =>
         {
@@ -43,6 +46,41 @@ public partial class StockView
             // Kafelek jest trzymany za miejsce, w którym został naciśnięty.
             Drag(row, list.TranslatePoint(pressedAt, Lift.Layer));
         };
+    }
+
+    /// <summary>Ctrl i Shift zaznaczają wiele rzeczy, gdziekolwiek w wierszu się kliknie. Samo zaznaczanie robi lista.</summary>
+    void Pick_Down(object s, MouseButtonEventArgs e)
+    {
+        if (ItemsControl.ContainerFromElement(List, (DependencyObject)e.OriginalSource) is not ListBoxItem row)
+        {
+            if (!Under<ScrollBar>(e.OriginalSource)) Unpick(); // puste miejsce listy
+            return;
+        }
+        var typing = Keyboard.FocusedElement is TextBox box && row.IsAncestorOf(box) && box.IsMouseOver;
+        if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) != 0 && !typing)
+        {
+            // Pola, nazwa i status w wierszu nie dostają tego kliknięcia.
+            pressed = null;
+            e.Handled = true;
+            row.RaiseEvent(new MouseButtonEventArgs(e.MouseDevice, e.Timestamp, MouseButton.Left) { RoutedEvent = MouseLeftButtonDownEvent });
+            List.ReleaseMouseCapture(); // ruch myszy nie zaznacza dalszych wierszy
+        }
+        // Naciśnięcie jednej z zaznaczonych może zaczynać przeciąganie wszystkich, więc zaznaczenie zostaje.
+        else if (pressed is not null && row.IsSelected && List.SelectedItems.Count > 1 && !OnInline(e.OriginalSource)) e.Handled = true;
+    }
+
+    /// <summary>Czy element leży w jednym z kilku zaznaczonych wierszy. Naciśnięcie nazwy albo grupy nie może wtedy odznaczyć reszty, bo może zaczynać przeciąganie.</summary>
+    public static bool OneOfMany(DependencyObject inside)
+    {
+        for (var o = inside; o is not null; o = VisualTreeHelper.GetParent(o))
+            if (o is ListBoxItem row) return row.IsSelected && ItemsControl.ItemsControlFromItemContainer(row) is ListBox { SelectedItems.Count: > 1 };
+        return false;
+    }
+
+    static bool Under<T>(object source)
+    {
+        for (var o = source as DependencyObject; o is not null; o = o is Visual ? VisualTreeHelper.GetParent(o) : LogicalTreeHelper.GetParent(o)) if (o is T) return true;
+        return false;
     }
 
     /// <summary>Rzecz pod kursorem. Pola i przyciski w wierszu działają po swojemu, bez przeciągania.</summary>
@@ -59,7 +97,7 @@ public partial class StockView
     static bool OnInline(object source)
     {
         for (var o = source as DependencyObject; o is not null and not ListBoxItem; o = o is Visual ? VisualTreeHelper.GetParent(o) : LogicalTreeHelper.GetParent(o))
-            if (o is InlineName or GroupChip) return true;
+            if (o is InlineEdit { Active: true } or GroupChip) return true;
         return false;
     }
 
@@ -83,8 +121,11 @@ public partial class StockView
         var home = row.TranslatePoint(default, Lift.Layer);
         // Wiersz jest bardzo szeroki, więc leci jego początek ze zdjęciem i nazwą.
         var tile = Lift.Picture(row, 270);
+        var own = Together(p);
+        if (own.Count > 1) tile = Pile(tile, own.Count);
+        var rows = own.Select(x => List.ItemContainerGenerator.ContainerFromItem(x)).OfType<FrameworkElement>().ToList();
         var grab = new Vector(Math.Min(pointer.X - home.X, 34), pointer.Y - home.Y);
-        row.Opacity = 0.35;
+        foreach (var r in rows) r.Opacity = 0.35;
         (GroupRow Row, Rect Place)? target = null;
         // Podświetlenie grupy, do której trafi przedmiot. Leży pod lecącym kafelkiem.
         var accent = (SolidColorBrush)Application.Current.Resources["Accent"];
@@ -101,18 +142,38 @@ public partial class StockView
 
         Lift.Start(tile, grab, pointer, Inside<ScrollViewer>(groupList), lift =>
         {
-            target = TargetAt(Lift.Layer.TranslatePoint(lift.Pointer, groupList)) is { } t && CanMove(p, t.Row) ? t : null;
+            target = TargetAt(Lift.Layer.TranslatePoint(lift.Pointer, groupList)) is { } t && own.Exists(x => CanMove(x, t.Row)) ? t : null;
             Light(target?.Place);
             lift.Resize(target is null ? 1 : 0.72); // mniejszy kafelek nie zasłania grupy
         },
         (lift, dropped) =>
         {
             Lift.Layer.Children.Remove(mark);
-            void Done(Action? then) { row.ClearValue(OpacityProperty); then?.Invoke(); }
+            void Done(Action? then) { foreach (var r in rows) r.ClearValue(OpacityProperty); then?.Invoke(); }
             if (dropped && target is { } t)
-                lift.Land(groupList.TranslatePoint(new Point(t.Place.Left + 28, t.Place.Top + t.Place.Height / 2), Lift.Layer) - grab, () => Done(() => MoveToGroup(p, t.Row.Key!)), 0.15, 0.2);
+                lift.Land(groupList.TranslatePoint(new Point(t.Place.Left + 28, t.Place.Top + t.Place.Height / 2), Lift.Layer) - grab, () => Done(() => MoveToGroup(own, t.Row.Key!)), 0.15, 0.2);
             else lift.Land(home, () => Done(null));
         });
+    }
+
+    /// <summary>Kilka rzeczy leci jako stosik z ich liczbą.</summary>
+    static Grid Pile(FrameworkElement top, int count)
+    {
+        var pile = new Grid { Width = top.Width, Height = top.Height };
+        foreach (var by in (double[])[10, 5])
+        {
+            var under = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Margin = new Thickness(by, by, -by, -by) };
+            under.SetResourceReference(Border.BackgroundProperty, "Field");
+            under.SetResourceReference(Border.BorderBrushProperty, "Accent");
+            pile.Children.Add(under);
+        }
+        pile.Children.Add(top);
+        var number = new TextBlock { Text = count.ToString(), FontWeight = FontWeights.Bold, FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        number.SetResourceReference(TextBlock.ForegroundProperty, "Bg");
+        var badge = new Border { MinWidth = 26, Height = 26, Padding = new Thickness(7, 0, 7, 0), CornerRadius = new CornerRadius(13), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(-9, -9, 0, 0), Child = number };
+        badge.SetResourceReference(Border.BackgroundProperty, "Accent");
+        pile.Children.Add(badge);
+        return pile;
     }
 
     static bool CanMove(Purchase p, GroupRow to) => to.Key is not null && !to.Key.Equals(p.Group, StringComparison.CurrentCultureIgnoreCase);

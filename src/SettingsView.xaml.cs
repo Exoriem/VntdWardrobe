@@ -143,6 +143,40 @@ public partial class SettingsView : UserControl
         TestResult.Visibility = Visibility.Visible;
     }
 
+    public event Action<CloudPlace?>? CloudOn;
+    public event Action? CloudOff, CloudNow;
+    public event Action<FrameworkElement>? CloudLoad;
+    void CloudNow_Click(object s, RoutedEventArgs e) => CloudNow?.Invoke();
+    void CloudOff_Click(object s, RoutedEventArgs e) => CloudOff?.Invoke();
+    void CloudLoad_Click(object s, RoutedEventArgs e) => CloudLoad?.Invoke((FrameworkElement)s);
+
+    public void ShowData() => Tabs.SelectedIndex = Tabs.Items.Count - 1;
+
+    public void ShowCloud(string text, string color)
+    {
+        CloudState.Text = text;
+        CloudState.SetResourceReference(TextBlock.ForegroundProperty, color);
+        var on = settings.CloudName.Length > 0;
+        CloudOnRow.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        CloudOffRow.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>Przyciski włączania: po jednym na znaleziony dysk i jeden na dowolny folder.</summary>
+    public void ShowPlaces(List<CloudPlace> places)
+    {
+        CloudOffRow.Children.Clear();
+        void Put(string text, bool primary, Action click)
+        {
+            var b = new Button { Content = text, Margin = new Thickness(0, 0, 8, 0) };
+            if (primary) b.Style = (Style)FindResource("Primary");
+            b.Click += (_, _) => click();
+            CloudOffRow.Children.Add(b);
+        }
+        foreach (var p in places) Put("Włącz: " + p.Name, p == places[0], () => CloudOn?.Invoke(p));
+        if (places.Count == 0) Put("Pobierz Dysk Google", true, () => MainWindow.Open("https://www.google.com/drive/download/"));
+        Put("Wybierz inny folder…", false, () => CloudOn?.Invoke(null));
+    }
+
     public event Action? SaveFile;
     public event Action? LoadFile;
     void Save_Click(object s, RoutedEventArgs e) => SaveFile?.Invoke();

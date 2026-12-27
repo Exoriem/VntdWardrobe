@@ -330,6 +330,15 @@ public class LedgerTests
     }
 
     [Fact]
+    public void Sold_item_without_price_asks_for_it()
+    {
+        var p = new Purchase { Status = Purchase.SoldStatus, Cost = "15" };
+        Assert.Equal(("Wpisz cenę", "za ile sprzedane", "warn"), (p.Result, p.ResultNote, p.Tone));
+        p.SoldPrice = "abc"; Assert.Equal("Błędna cena", p.Result);
+        p.SoldPrice = "40"; Assert.Equal(("+25 zł", "za 40 zł", "good"), (p.Result, p.ResultNote, p.Tone));
+    }
+
+    [Fact]
     public void Tips_are_one_short_line()
     {
         Assert.Equal("Dokładne wymiary", ShortTip.Of("Dokładne wymiary (długość całkowita, długość rękawa od ramienia, szerokość pod pachami)"));
@@ -454,6 +463,210 @@ public class LedgerTests
         st.Restore(Directory.GetFiles(Path.Combine(st.Root, "kopie")).Single(), true);
         Assert.Equal(["Nowsza", "Zmienione"], st.LoadListings().Select(x => x.Title).Order());
         Assert.Empty(st.LoadPurchases());
+    }
+
+    [Fact]
+    public void File_carries_group_look_and_skips_copies_made_for_vinted()
+    {
+        var (st, _, l, _) = Saved();
+        st.ExportPhotos(l);
+        var mine = new AppSettings { Groups = ["Buty", "Pusta"], GroupOrder = ["pusta", "buty"], GroupColors = new() { ["buty"] = 3 }, GroupIcons = new() { ["buty"] = "Gry" } };
+        var zip = Path.Combine(Directory.CreateTempSubdirectory().FullName, "k.zip");
+        st.Backup(zip, mine.Look());
+        using (var z = ZipFile.OpenRead(zip)) Assert.DoesNotContain(z.Entries, e => e.FullName.Contains("do-vinted"));
+
+        var look = Storage.LookIn(zip)!;
+        var other = new AppSettings { Groups = ["buty", "Kurtki"], GroupColors = new() { ["buty"] = 7, ["kurtki"] = 1 } };
+        other.Take(look, false);
+        Assert.Equal(["buty", "Kurtki", "Pusta"], other.Groups);
+        Assert.Equal((7, 1, "Gry"), (other.GroupColors["buty"], other.GroupColors["kurtki"], other.GroupIcons["buty"]));
+        other.Take(look, true);
+        Assert.Equal(["Buty", "Pusta"], other.Groups);
+        Assert.Equal((3, 1), (other.GroupColors["buty"], other.GroupColors.Count));
+        Assert.Equal(["pusta", "buty"], other.GroupOrder);
+
+        // Starszy plik bez wyglądu grup dalej się wczytuje, a kopia sprzed wczytania pamięta wygląd.
+        st.Backup(zip);
+        Assert.Null(Storage.LookIn(zip));
+        st.Restore(zip, true, mine.Look());
+        Assert.Equal(3, Storage.LookIn(Directory.GetFiles(Path.Combine(st.Root, "kopie")).Single())!.Colors["buty"]);
+    }
+
+    [Fact]
+    public void Deleting_many_items_is_one_step_and_keeps_their_order()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var st = new Storage(dir);
+            var (items, cards, set) = (new List<Purchase>(), new List<Listing>(), new AppSettings());
+            foreach (var n in new[] { "a", "b", "c", "d", "e" })
+            {
+                var p = new Purchase { Name = n };
+                var l = Cards.New(p);
+                Cards.Bind(p, l);
+                items.Add(p); cards.Add(l); st.Save(p); st.Save(l);
+            }
+            var h = new History(items, cards, set, st, new Ledger(items, cards, set));
+            foreach (var p in items) { h.Watch(p); h.Watch(p.Card!); }
+            Purchase[] gone = [items[3], items[0], items[1]];
+            h.Removing(gone);
+            foreach (var p in gone) { st.Trash(p.Card!); st.Trash(p); items.Remove(p); cards.Remove(p.Card!); }
+            h.Commit();
+            Assert.Equal("ce", string.Concat(items.Select(p => p.Name)));
+            Assert.Equal("usunięcie przedmiotów: 3", h.Undo());
+            Assert.Equal("abcde", string.Concat(items.Select(p => p.Name)));
+            Assert.Equal(5, st.LoadPurchases().Count);
+            Assert.Null(h.Undo());
+
+            foreach (var p in items) { p.Group = "Buty"; h.Touch(p); }
+            h.Commit();
+            Assert.Equal("zmiana pola Grupa, przedmiotów: 5", h.Undo());
+            Assert.All(items, p => Assert.Equal("", p.Group));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    static (Purchase, Listing) Thing(Storage st, string name, params string[] photos)
+    {
+        var p = new Purchase { Name = name };
+        var l = Cards.New(p);
+        Directory.CreateDirectory(st.PhotosOf(l));
+        foreach (var f in photos) { File.WriteAllText(st.PhotoPath(l, f), "zdjecie " + name + f); l.Photos.Add(f); }
+        st.Save(p); st.Save(l);
+        return (p, l);
+    }
+
+    [Fact]
+    public void Cloud_copy_sends_each_photo_once_and_can_be_restored()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var st = new Storage(Path.Combine(dir, "dane"));
+            var cloud = Path.Combine(dir, "chmura", Cloud.FolderName);
+            var look = new GroupLook(["Buty"], ["Buty"], new() { ["buty"] = 3 }, new() { ["buty"] = "Buty" });
+            var day = new DateTime(2026, 12, 1, 12, 0, 0);
+            void Save(string pc = "PC") => Cloud.Save(st, cloud, look, pc, day);
+
+            Save();
+            Assert.False(Directory.Exists(cloud)); // pusty program nic nie nadpisuje
+            var (a, la) = Thing(st, "a", "1.jpg", "2.jpg");
+            var (b, lb) = Thing(st, "b", "3.jpg");
+            Directory.CreateDirectory(st.PhotosOf(new Listing { Id = new string('f', 32) }));
+            File.WriteAllText(st.PhotoPath(new string('f', 32), "szkic.jpg"), "x"); // zdjęcie rzeczy, której jeszcze nie dodano
+            Save();
+            string[] Photos() => [.. Directory.GetFiles(cloud, "*.jpg", SearchOption.AllDirectories).Select(f => Path.GetFileName(f)!).Order()];
+            Assert.Equal(["1.jpg", "2.jpg", "3.jpg"], Photos());
+            var sent = Path.Combine(cloud, "items", la.Id, "zdjecia", "1.jpg");
+            var when = new DateTime(2020, 1, 1);
+            File.SetLastWriteTime(sent, when);
+            a.Note = "nowa"; st.Save(a); Save();
+            Assert.Equal(when, File.GetLastWriteTime(sent));
+            Assert.Single(Cloud.Copies(cloud));
+
+            // Kopia wraca na zupełnie nowy komputer.
+            var file = Path.Combine(dir, "z.zip");
+            Assert.Equal(0, Cloud.Fetch(Cloud.Copies(cloud)[0].File, file));
+            var other = new Storage(Path.Combine(dir, "nowy"));
+            Assert.Equal((2, 2), other.Restore(file, false));
+            Assert.Equal("nowa", other.LoadPurchases().Single(p => p.Id == a.Id).Note);
+            Assert.Equal("zdjecie a1.jpg", File.ReadAllText(other.PhotoPath(la, "1.jpg")));
+            Assert.Equal(3, Storage.LookIn(file)!.Colors["buty"]);
+
+            // Usunięte zdjęcie czeka, aż zniknie ostatnia kopia, w której było. Kopie innego komputera zostają.
+            Save("LAPTOP");
+            File.Delete(Path.Combine(cloud, "towar 2026-12-01 LAPTOP.zip"));
+            st.Delete(b); st.Delete(lb);
+            for (var i = 1; i <= 13; i++) { day = day.AddDays(1); Save(); }
+            Assert.Equal(14, Cloud.Copies(cloud).Count);
+            Assert.Contains("3.jpg", Photos());
+            day = day.AddDays(1); Save();
+            Assert.Equal(14, Cloud.Copies(cloud).Count);
+            Assert.Equal(["1.jpg", "2.jpg"], Photos());
+
+            // Zdjęcie, którego dysk jeszcze nie pobrał, nie psuje reszty.
+            File.Delete(sent); File.Delete(file);
+            Assert.Equal(1, Cloud.Fetch(Cloud.Copies(cloud)[0].File, file));
+            Assert.Equal((1, 1), new Storage(Path.Combine(dir, "trzeci")).Restore(file, false));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void Unreadable_copy_stops_cleaning_and_missing_drive_is_reported()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        var places = Cloud.Places;
+        try
+        {
+            var st = new Storage(Path.Combine(dir, "dane"));
+            var cloud = Path.Combine(dir, Cloud.FolderName);
+            var (_, l) = Thing(st, "a", "1.jpg");
+            Cloud.Save(st, cloud, new AppSettings().Look(), "PC", new DateTime(2026, 1, 1));
+            File.WriteAllText(Path.Combine(cloud, "towar 2025-12-01 LAPTOP.zip"), "popsute");
+            l.Photos.Clear(); File.Delete(st.PhotoPath(l, "1.jpg")); st.Save(l);
+            for (var d = 2; d < 20; d++) Cloud.Save(st, cloud, new AppSettings().Look(), "PC", new DateTime(2026, 1, d));
+            Assert.Single(Directory.GetFiles(cloud, "1.jpg", SearchOption.AllDirectories));
+
+            Cloud.Places = () => [new("Dysk Google", dir)];
+            Assert.Equal(cloud, Cloud.Folder("Dysk Google", @"Q:\Stara litera"));
+            Cloud.Places = () => [];
+            Assert.Contains("Dysk Google", Assert.Throws<IOException>(() => Cloud.Folder("Dysk Google", Path.Combine(dir, "nie ma"))).Message);
+        }
+        finally { Cloud.Places = places; Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public async Task Cloud_copy_does_not_disturb_saving()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var st = new Storage(Path.Combine(dir, "dane"));
+            var things = Enumerable.Range(0, 30).Select(i => Thing(st, "r" + i, "1.jpg")).ToList();
+            var stop = false;
+            var copying = Task.Run(() => { while (!Volatile.Read(ref stop)) Cloud.Save(st, Path.Combine(dir, "c"), new AppSettings().Look(), "PC", DateTime.Now); });
+            for (var n = 0; n < 40; n++) foreach (var (p, _) in things) { p.Note = "n" + n; st.Save(p); }
+            Volatile.Write(ref stop, true);
+            await copying;
+            Assert.All(st.LoadPurchases(), p => Assert.Equal("n39", p.Note));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void Overdue_item_has_the_colour_of_its_filter()
+    {
+        var p = new Purchase { Bought = DateTime.Today.AddDays(-Purchase.StaleDays) };
+        Assert.Equal(("Zalega", "bad"), (p.Result, p.Tone));
+        p.Bought = DateTime.Today;
+        Assert.Equal(("", ""), (p.Result, p.Tone));
+    }
+
+    [Fact]
+    public void Missing_photo_does_not_stop_the_export()
+    {
+        var st = new Storage(Directory.CreateTempSubdirectory().FullName);
+        var l = new Listing { Photos = ["a.jpg", "brak.jpg", "c.jpg"] };
+        Directory.CreateDirectory(st.PhotosOf(l));
+        File.WriteAllText(st.PhotoPath(l, "a.jpg"), "A");
+        File.WriteAllText(st.PhotoPath(l, "c.jpg"), "C");
+        Assert.Equal(["A", "C"], Directory.GetFiles(st.ExportPhotos(l)).Order().Select(File.ReadAllText));
+    }
+
+    [Fact]
+    public void Second_copy_only_calls_the_first_window()
+    {
+        var root = Directory.CreateTempSubdirectory().FullName;
+        using var called = new ManualResetEventSlim();
+        bool? second = null, other = null;
+        Assert.True(OneCopy.Take(root, called.Set));
+        // Blokada należy do wątku, więc drugi program udaje osobny wątek.
+        var t = new Thread(() => { second = OneCopy.Take(root, () => { }, 100); other = OneCopy.Take(root + "2", () => { }, 100); });
+        t.Start(); t.Join();
+        Assert.Equal((false, true), (second, other));
+        Assert.True(called.Wait(3000));
     }
 
     [Fact]

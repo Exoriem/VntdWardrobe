@@ -24,7 +24,7 @@ public class RowMenu
             var row = e.OriginalSource is DependencyObject o ? ItemsControl.ContainerFromElement(list, o) as ListBoxItem : null;
             if (row?.DataContext is T item)
             {
-                row.IsSelected = true;
+                if (!row.IsSelected) list.SelectedItem = item; // zaznaczone razem zostają zaznaczone
                 fill(m, item);
             }
             e.Handled = m.menu.Items.Count == 0; // puste miejsce listy nie ma menu

@@ -5,7 +5,6 @@
         UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display">
   <WindowChrome.WindowChrome><WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False"/></WindowChrome.WindowChrome>
   <Window.Resources>
-    <l:PhotoConverter x:Key="Photo"/>
     <l:VisibleWhen x:Key="Has"/>
     <l:MainPhoto x:Key="IsMain"/>
     <l:EmptyToNull x:Key="EmptyNull"/>
@@ -19,6 +18,9 @@
     <!-- Pasek okna -->
     <DockPanel DockPanel.Dock="Top" Height="44" Background="{DynamicResource Side}">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <Button x:Name="CloudButton" Style="{StaticResource Caption}" Width="40" FontSize="15" Visibility="Collapsed" Click="CloudButton_Click" Content="&#xE753;" AutomationProperties.Name="Kopia w chmurze"/>
+        <Button x:Name="PinButton" Style="{StaticResource Caption}" Width="40" FontSize="14" Click="Pin_Click" AutomationProperties.Name="Zawsze na wierzchu"/>
+        <Border Width="1" Height="16" Margin="6,0" Background="{DynamicResource Line}"/>
         <Button Style="{StaticResource Caption}" Click="Minimize_Click" Content="&#xE921;" AutomationProperties.Name="Minimalizuj"/>
         <Button x:Name="MaxButton" Style="{StaticResource Caption}" Click="Maximize_Click" Content="&#xE922;" AutomationProperties.Name="Maksymalizuj"/>
         <Button Style="{StaticResource Caption}" Tag="#C42B1C" Click="MenuExit_Click" Content="&#xE8BB;" AutomationProperties.Name="Zamknij okno"/>
@@ -31,6 +33,7 @@
           <Separator/>
           <MenuItem Header="Zapi_sz do pliku…" Tag="&#xE74E;" InputGestureText="Ctrl+S" Click="SaveFile_Click" ToolTip="Cały towar z ogłoszeniami i zdjęciami w jednym pliku"/>
           <MenuItem Header="_Wczytaj z pliku…" Tag="&#xE8E5;" InputGestureText="Ctrl+O" Click="LoadFile_Click"/>
+          <MenuItem Header="Kopia w _chmurze…" Tag="&#xE753;" Click="CloudButton_Click" ToolTip="Automatyczna kopia na Dysku Google, OneDrive albo Dropboxie"/>
           <MenuItem Header="_Eksport towaru do Excela…" Tag="&#xE80A;" Click="MenuExport_Click" ToolTip="Zapisuje przedmioty widoczne na liście"/>
           <Separator/>
           <MenuItem Header="_Otwórz folder z danymi" Tag="&#xE838;" Click="MenuData_Click"/>
@@ -57,7 +60,7 @@
             <Button x:Name="NewGroupButton" DockPanel.Dock="Right" Padding="10,6" ToolTip="Dodaj nową grupę" AutomationProperties.Name="Nowa grupa"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" FontSize="11" Text="&#xE710;" Margin="0,0,7,0"/><TextBlock Text="Nowa"/></StackPanel></Button>
             <TextBlock Text="Grupy" Style="{StaticResource H2}" VerticalAlignment="Center"/>
           </DockPanel>
-          <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Note}" Margin="24,10,20,20" Text="Przeciągnij przedmiot z listy na grupę, żeby go przenieść. Grupy też ułożysz przeciąganiem, a wygląd zmienisz prawym przyciskiem."/>
+          <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Note}" Margin="24,10,20,20" Text="Przeciągnij przedmiot na grupę, żeby go przenieść. Kilka naraz zaznaczysz z Ctrl albo Shift. Grupy też ułożysz przeciąganiem, a wygląd zmienisz prawym przyciskiem."/>
           <ListBox x:Name="Groups" ScrollViewer.CanContentScroll="False" Background="Transparent" BorderThickness="0" Padding="14,0,4,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Grupy">
             <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource TintedRow}"><Setter Property="l:Paint.Soft" Value="{Binding Color}"/><Setter Property="ToolTip" Value="{Binding Hint}"/></Style></ListBox.ItemContainerStyle>
             <ListBox.ItemTemplate><DataTemplate><DockPanel>
@@ -151,9 +154,7 @@
                 <ItemsControl.ItemTemplate><DataTemplate>
                   <Grid x:Name="tile" Height="64" Margin="0,0,6,6" Background="Transparent" MouseMove="Tile_MouseMove" Cursor="Hand"
                         ToolTip="Kliknij, aby zobaczyć. Przeciągnij, aby zmienić kolejność." MouseLeftButtonDown="Tile_MouseDown">
-                    <Border CornerRadius="7"><Border.Background><ImageBrush Stretch="UniformToFill"><ImageBrush.ImageSource>
-                      <MultiBinding Converter="{StaticResource Photo}" ConverterParameter="200"><Binding Path="DataContext.Id" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/><Binding/></MultiBinding>
-                    </ImageBrush.ImageSource></ImageBrush></Border.Background></Border>
+                    <l:Cover Id="{Binding DataContext.Id, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Photo="{Binding}"/>
                     <Border Background="{DynamicResource Accent}" CornerRadius="4" Padding="4,0,4,1" Margin="3" HorizontalAlignment="Left" VerticalAlignment="Bottom">
                       <Border.Visibility><MultiBinding Converter="{StaticResource IsMain}"><Binding/><Binding Path="DataContext.Photos[0]" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/></MultiBinding></Border.Visibility>
                       <TextBlock Text="Główne" FontSize="10.5" Foreground="{DynamicResource AccentInk}"/>

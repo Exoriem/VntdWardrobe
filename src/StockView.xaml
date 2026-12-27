@@ -80,13 +80,16 @@
     <DockPanel DockPanel.Dock="Top" Margin="32,0,32,10">
       <Button x:Name="ReverseButton" DockPanel.Dock="Right" Width="38" Height="37" Padding="0" Margin="6,0,0,0" Click="Reverse_Click" ToolTip="Odwróć sortowanie" AutomationProperties.Name="Odwróć sortowanie"><TextBlock Style="{StaticResource Icon}" Text="&#xE8CB;"/></Button>
       <ComboBox x:Name="Sort" DockPanel.Dock="Right" Width="196" Margin="8,0,0,0" SelectionChanged="Sort_Changed" AutomationProperties.Name="Sortowanie"/>
-      <TextBox x:Name="Find" Tag="Szukaj w towarze" l:Hint.Icon="&#xE721;" TextChanged="Filter_Changed" AutomationProperties.Name="Szukaj w towarze"/>
+      <TextBox x:Name="Find" Tag="Szukaj w towarze" l:Hint.Icon="&#xE721;" TextChanged="Find_Changed" KeyDown="Find_KeyDown" AutomationProperties.Name="Szukaj w towarze"/>
     </DockPanel>
-    <ListBox x:Name="Show" DockPanel.Dock="Top" Margin="32,0,32,7" Style="{StaticResource Chips}" SelectionChanged="Filter_Changed" AutomationProperties.Name="Filtr towaru"/>
+    <DockPanel DockPanel.Dock="Top" Margin="32,0,32,7">
+      <Button x:Name="PickedButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="10,5" Margin="8,0,0,5" VerticalAlignment="Top" Visibility="Collapsed" Click="Picked_Click" ToolTip="Odznacz (Esc)" AutomationProperties.Name="Odznacz wszystkie"><StackPanel Orientation="Horizontal"><TextBlock x:Name="PickedText" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/><TextBlock Style="{StaticResource Icon}" FontSize="10" Text="&#xE711;" Margin="9,1,0,0"/></StackPanel></Button>
+      <ListBox x:Name="Show" Style="{StaticResource Chips}" SelectionChanged="Filter_Changed" AutomationProperties.Name="Filtr towaru"/>
+    </DockPanel>
 
     <Grid Margin="32,0,22,0">
       <TextBlock x:Name="Empty" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" LineHeight="23" Margin="0,14"/>
-      <ListBox x:Name="List" Background="Transparent" BorderThickness="0" Padding="0" KeyDown="List_KeyDown"
+      <ListBox x:Name="List" Background="Transparent" BorderThickness="0" Padding="0" SelectionMode="Extended" KeyDown="List_KeyDown" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" VirtualizingStackPanel.CleanUpVirtualizedItem="List_CleanUp"
                ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Towar">
         <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource TintedRow}"><Setter Property="l:Paint.StatusSoft" Value="{Binding Status}"/></Style></ListBox.ItemContainerStyle>
         <ListBox.ItemTemplate><DataTemplate>
@@ -101,10 +104,10 @@
               </DockPanel>
             </StackPanel>
             <TextBox x:Name="cost" Grid.Column="2" Width="84" Style="{StaticResource Quiet}" Text="{Binding Cost, UpdateSourceTrigger=PropertyChanged}" Tag="Koszt" ToolTip="Za ile kupione" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Koszt na liście"/>
-            <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="0,0,8,0">
+            <l:InlineSale Grid.Column="3" Sold="{Binding IsSold, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,8,0"><StackPanel>
               <TextBlock Style="{StaticResource Tone}" Text="{Binding Result}" Visibility="{Binding Result, Converter={StaticResource Has}}"/>
               <TextBlock Text="{Binding ResultNote}" Foreground="{DynamicResource Muted}" FontSize="12.5"/>
-            </StackPanel>
+            </StackPanel></l:InlineSale>
             <ComboBox x:Name="status" Grid.Column="4" Width="136" Background="Transparent" BorderBrush="Transparent" ItemTemplate="{StaticResource StatusItem}" ItemsSource="{x:Static l:Purchase.Statuses}" SelectedItem="{Binding Status}" VerticalAlignment="Center" AutomationProperties.Name="Status towaru"/>
           </Grid>
         </DataTemplate></ListBox.ItemTemplate>

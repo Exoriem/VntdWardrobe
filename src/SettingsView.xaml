@@ -98,14 +98,19 @@
             <StackPanel Grid.Column="4"><TextBlock Style="{StaticResource Label}" Text="Stały koszt przedmiotu"/><TextBox x:Name="ExtraCost" Tag="Np. 2 za pakowanie" AutomationProperties.Name="Stały koszt przedmiotu"/></StackPanel>
           </Grid>
           <CheckBox x:Name="CopyPrice" Margin="0,18,0,0">Po sprzedaży wpisz cenę z ogłoszenia</CheckBox>
-          <TextBlock Style="{StaticResource Note}" Margin="50,4,0,0" Text="Jeśli przedmiot poszedł taniej, popraw kwotę na jego karcie."/>
+          <TextBlock Style="{StaticResource Note}" Margin="50,4,0,0" Text="Jeśli przedmiot poszedł taniej, kliknij kwotę na liście i ją popraw."/>
       </StackPanel></ScrollViewer></TabItem>
       <TabItem Header="Dane" AutomationProperties.Name="Dane"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Width="720" HorizontalAlignment="Left" Margin="32,24,28,30">
-          <TextBlock Style="{StaticResource H2}" Text="Kopia w jednym pliku" Margin="0,0,0,6"/>
+          <TextBlock Style="{StaticResource H2}" Text="Automatyczna kopia w chmurze" Margin="0,0,0,6"/>
+          <TextBlock Style="{StaticResource Note}" Text="Kilkanaście sekund po każdej zmianie cały towar ze zdjęciami zapisuje się w folderze „Vntd Wardrobe” na Twoim dysku, a program dysku wysyła go do chmury. Zostają kopie z ostatnich 14 dni używania. Klucz API i ustawienia tam nie trafiają."/>
+          <TextBlock x:Name="CloudState" Margin="0,10,0,0" TextWrapping="Wrap" FontWeight="SemiBold"/>
+          <WrapPanel x:Name="CloudOffRow" Margin="0,14,0,0"/>
+          <WrapPanel x:Name="CloudOnRow" Margin="0,14,0,0"><Button Click="CloudNow_Click">Zapisz teraz</Button><Button Margin="8,0,0,0" Click="CloudLoad_Click">Przywróć z chmury…</Button><Button Margin="8,0,0,0" Style="{StaticResource Ghost}" Click="CloudOff_Click">Wyłącz</Button></WrapPanel>
+          <TextBlock Style="{StaticResource H2}" Text="Kopia w jednym pliku" Margin="0,34,0,6"/>
           <TextBlock Style="{StaticResource Note}" Text="Cały towar razem z ogłoszeniami i zdjęciami. Przyda się na nowy komputer albo na wszelki wypadek." Margin="0,0,0,14"/>
           <StackPanel Orientation="Horizontal"><Button Click="Save_Click">Zapisz do pliku…</Button><Button Margin="8,0,0,0" Click="Load_Click">Wczytaj z pliku…</Button></StackPanel>
           <TextBlock Style="{StaticResource H2}" Text="Folder z danymi" Margin="0,34,0,6"/>
-          <TextBlock Style="{StaticResource Note}" Text="Ogłoszenia i zdjęcia są tylko na tym komputerze. Zdjęcia trafiają do dostawcy AI dopiero, gdy klikniesz generowanie."/>
+          <TextBlock Style="{StaticResource Note}" Text="Tu program trzyma ogłoszenia i zdjęcia. Zdjęcia trafiają do dostawcy AI dopiero, gdy klikniesz generowanie."/>
           <TextBlock x:Name="DataPath" Style="{StaticResource Note}" Margin="0,6,0,14"/>
           <Button HorizontalAlignment="Left" Click="Data_Click">Otwórz folder z danymi</Button>
       </StackPanel></ScrollViewer></TabItem>

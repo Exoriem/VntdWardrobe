@@ -68,10 +68,16 @@ public class History(IList<Purchase> purchases, IList<Listing> listings, AppSett
     }
 
     /// <summary>Wywoływane przed usunięciem.</summary>
-    public void Removing(Purchase p) { Commit(); places.Add(new(p, p.Card, purchases.IndexOf(p), false)); Schedule(); }
+    public void Removing(params IReadOnlyList<Purchase> gone)
+    {
+        Commit();
+        // Od najniższego miejsca, bo w tej kolejności wracają przy cofaniu.
+        places.AddRange(gone.Select(p => new Place(p, p.Card, purchases.IndexOf(p), false)).OrderBy(p => p.Index));
+        Schedule();
+    }
 
     /// <summary>Usuwanie się nie powiodło, więc nie ma czego cofać.</summary>
-    public void NotRemoved() => places.Clear();
+    public void NotRemoved(Purchase p) => places.RemoveAll(x => x.Item == p);
 
     /// <summary>Usuwa z historii kroki dotyczące tylko tej karty.</summary>
     public void Forget(Listing l)
@@ -224,6 +230,7 @@ public class History(IList<Purchase> purchases, IList<Listing> listings, AppSett
             return b.Groups.Length > a.Groups.Length ? "nowa grupa" : b.Groups.Length < a.Groups.Length ? "usunięcie grupy"
                 : a.Groups.Except(b.Groups).Any() ? "edycja grupy" : !a.Order.SequenceEqual(b.Order) ? "kolejność grup" : "wygląd grupy";
         var owners = s.Changes.Select(c => c.On is Listing l ? l.Owner?.DisplayName : ((Purchase)c.On).DisplayName).Distinct().ToList();
+        var things = s.Changes.Select(c => c.On is Listing l ? l.Owner ?? c.On : c.On).Distinct().Count();
         var names = s.Changes.Select(c => c.Field.Name).ToHashSet();
         string text;
         if (names.Contains("Valuation") || names.IsSupersetOf(["Title", "Description"])) text = "wygenerowane ogłoszenie";
@@ -235,7 +242,7 @@ public class History(IList<Purchase> purchases, IList<Listing> listings, AppSett
             "Source" => "Gdzie kupione", "Note" => "Notatka", "Title" => "Tytuł", "Description" => "Opis", "Hashtags" => "Hashtagi", "Price" => "Cena", "Category" => "Kategoria", "Brand" => "Marka",
             "Size" => "Rozmiar", "Condition" => "Stan", "Colors" => "Kolory", "Material" => "Materiał", "Package" => "Paczka", "Missing" or "PhotoTips" => "Do uzupełnienia", _ => "Co wiesz o przedmiocie",
         });
-        return text + (owners.Count == 1 && owners[0] is { } name ? Named(name) : "");
+        return text + (things > 1 ? $", przedmiotów: {things}" : owners.Count == 1 && owners[0] is { } name ? Named(name) : "");
     }
 
     static string Named(string name) => $" ({(name.Length > 32 ? name[..31].TrimEnd() + "…" : name)})";

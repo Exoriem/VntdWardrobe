@@ -51,10 +51,11 @@ public class Purchase : Observable
     [JsonIgnore] public string DisplayName => !string.IsNullOrWhiteSpace(Name) ? Name : !string.IsNullOrWhiteSpace(Card?.Title) ? Card.Title : $"Przedmiot z {Created:dd.MM, HH:mm}";
     public void RaiseName() => Raise(nameof(DisplayName));
     [JsonIgnore] public string Meta => $"kupione {Bought:dd.MM.yyyy}";
-    [JsonIgnore] public string Result => !IsSold ? (IsStale ? "Zalega" : "") : Profit is { } p ? Amount.Signed(p, Currency) : Paid is null ? "Błędny koszt" : "Brak ceny";
-    [JsonIgnore] public string ResultNote => IsSold ? (Revenue is { } r ? $"za {Amount.Text(r, Currency)}" : "uzupełnij kwoty") : Days == 0 ? "od dziś" : Days == 1 ? "leży 1 dzień" : $"leży {Days} dni";
+    [JsonIgnore] public string Result => !IsSold ? (IsStale ? "Zalega" : "") : Profit is { } p ? Amount.Signed(p, Currency)
+        : Revenue is not null ? "Błędny koszt" : string.IsNullOrWhiteSpace(SoldPrice) ? "Wpisz cenę" : "Błędna cena";
+    [JsonIgnore] public string ResultNote => IsSold ? (Revenue is { } r ? $"za {Amount.Text(r, Currency)}" : "za ile sprzedane") : Days == 0 ? "od dziś" : Days == 1 ? "leży 1 dzień" : $"leży {Days} dni";
     /// <summary>Kolor wyniku: good, bad, warn albo nic.</summary>
-    [JsonIgnore] public string Tone => Profit is { } p ? (p < 0 ? "bad" : "good") : IsSold || IsStale ? "warn" : "";
+    [JsonIgnore] public string Tone => Profit is { } p ? (p < 0 ? "bad" : "good") : IsSold ? "warn" : IsStale ? "bad" : ""; // zalegające jak ich filtr
     [JsonIgnore] public string LinkLabel => DisplayName + (TotalCost is { } c ? $" ({Amount.Text(c, Currency)})" : "");
 
     public void Recalc()

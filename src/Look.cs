@@ -101,6 +101,10 @@ public class Cover : Grid
     public string? Label { get => (string?)GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
     public string? Group { get => (string?)GetValue(GroupProperty); set => SetValue(GroupProperty, value); }
 
+    /// <summary>Skąd brać zdjęcia. Ustawiane raz przy starcie.</summary>
+    public static Storage? Storage;
+
+    int turn;
     readonly Border tile = new() { CornerRadius = new CornerRadius(8) }, picture = new() { CornerRadius = new CornerRadius(8), Visibility = Visibility.Collapsed };
 
     public Cover()
@@ -110,12 +114,27 @@ public class Cover : Grid
         ShowIcon();
     }
 
-    void ShowPhoto()
+    async void ShowPhoto()
     {
-        var image = PhotoConverter.Storage is { } s && !string.IsNullOrEmpty(Id) && !string.IsNullOrEmpty(Photo) ? Photos.Thumb(s.PhotoPath(new Listing { Id = Id }, Photo)) : null;
-        picture.Background = image is null ? null : new ImageBrush(image) { Stretch = Stretch.UniformToFill };
-        picture.Visibility = image is null ? Visibility.Collapsed : Visibility.Visible;
-        tile.Visibility = image is null ? Visibility.Visible : Visibility.Collapsed;
+        var now = ++turn;
+        var path = Storage is { } s && !string.IsNullOrEmpty(Id) && !string.IsNullOrEmpty(Photo) ? s.PhotoPath(Id, Photo) : null;
+        var image = path is null ? null : Photos.Known(path);
+        if (path is not null && image is null)
+        {
+            // Do czasu wczytania spokojne tło zamiast ikonki, która zaraz by zniknęła.
+            Put(null, true);
+            image = await Photos.Thumb(path, () => now == turn);
+            if (now != turn) return;
+        }
+        Put(image, image is not null);
+    }
+
+    void Put(ImageSource? image, bool photo)
+    {
+        if (image is null) picture.SetResourceReference(Border.BackgroundProperty, "Field");
+        else picture.Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
+        picture.Visibility = photo ? Visibility.Visible : Visibility.Collapsed;
+        tile.Visibility = photo ? Visibility.Collapsed : Visibility.Visible;
     }
 
     public void ShowIcon()

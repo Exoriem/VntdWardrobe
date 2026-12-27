@@ -59,13 +59,41 @@ public partial class App : Application
         DispatcherUnhandledException += (_, a) =>
         {
             a.Handled = true;
-            Dialog.Show(MainWindow, "Coś poszło nie tak", a.Exception.Message, "OK", null);
+            Dialog.Show(MainWindow, "Coś poszło nie tak", a.Exception.Message + (Log(a.Exception) ? "\n\nSzczegóły są w pliku bledy.txt w folderze z danymi." : ""), "OK", null);
         };
-        try { (MainWindow = new MainWindow(new Storage())).Show(); }
+        try
+        {
+            var storage = new Storage();
+            root = storage.Root;
+            if (!OneCopy.Take(root, () => Dispatcher.BeginInvoke(ShowWindow))) { Shutdown(); return; }
+            (MainWindow = new MainWindow(storage)).Show();
+        }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException)
         {
             MessageBox.Show("Nie można otworzyć folderu z danymi: " + x.Message, "Vntd Wardrobe");
             Shutdown();
         }
+    }
+
+    string root = "";
+
+    void ShowWindow()
+    {
+        if (MainWindow is not { } w) return;
+        if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+        w.Activate();
+    }
+
+    /// <summary>Zapisuje błąd do pliku, żeby dało się potem znaleźć przyczynę.</summary>
+    bool Log(Exception x)
+    {
+        try
+        {
+            var file = Path.Combine(root, "bledy.txt");
+            if (File.Exists(file) && new FileInfo(file).Length > 500_000) File.Delete(file);
+            File.AppendAllText(file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}, wersja {GetType().Assembly.GetName().Version?.ToString(3)}\n{x}\n\n");
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
     }
 }

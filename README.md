@@ -20,15 +20,20 @@ Niezależny projekt, niezwiązany z firmą Vinted.
 
 - **Nowy przedmiot:** przeciągnij wszystkie jego zdjęcia, wpisz nazwę i koszt, Enter. Grupa dobiera się sama po nazwie. Gdy każde zdjęcie to coś innego, kliknij „Każde zdjęcie to osobny przedmiot”.
 - **Nazwa i grupa:** kliknij je na liście albo na karcie, żeby zmienić.
+- **Cena sprzedaży:** u sprzedanych kliknij na liście zysk albo „Wpisz cenę”.
 - **Karta przedmiotu:** kliknij zdjęcie albo puste miejsce wiersza na liście. Zdjęcia, ogłoszenie, cena i zysk są obok siebie na jednym ekranie. Esc wraca do listy.
+- **Wiele naraz:** Ctrl + klik zaznacza kolejne przedmioty, a Shift + klik wszystkie po drodze. Prawy przycisk zmienia wtedy status, grupę albo usuwa wszystkie zaznaczone, a przeciągnięcie przenosi je razem do grupy.
+- **Zawsze na wierzchu:** pinezka na górnym pasku, obok minimalizowania.
 - **Sortowanie:** wybierz kolejność nad listą, a przycisk ze strzałkami ją odwraca.
 - **Grupy:** przycisk „Nowa” albo „Nowa grupa…” na liście wyboru. Ikonka dobiera się po nazwie, można ją zmienić razem z kolorem.
 - **Rzecz bez zdjęcia** dostaje ikonkę po słowie w nazwie, np. „bluza” albo „buty”, a gdy go nie ma, ikonkę grupy.
 - **Podliczenia:** wydatki liczą się według daty zakupu, sprzedaż i zysk według daty sprzedaży. Zysk to cena sprzedaży minus cena zakupu i dodatkowe koszty. Pusty koszt liczy się jako zero.
-- **Zapis do pliku:** menu Plik → „Zapisz do pliku” (Ctrl+S) tworzy jeden ZIP z przedmiotami, ogłoszeniami i zdjęciami (bez klucza API). „Wczytaj z pliku” (Ctrl+O) dołącza go do obecnych danych albo je zastępuje. Kopia sprzed wczytania trafia do `%LOCALAPPDATA%\VntdWardrobe\kopie`, program trzyma 5 ostatnich.
+- **Kopia w chmurze:** menu Plik → „Kopia w chmurze…”. Program zapisuje dane i zdjęcia w folderze zainstalowanego Dysku Google, OneDrive albo Dropboxa, kilkanaście sekund po każdej zmianie i przy zamykaniu. Do chmury wysyła je program dysku. Zostają kopie z ostatnich 14 dni używania i można wrócić do każdej z nich.
+- **Zapis do pliku:** menu Plik → „Zapisz do pliku” (Ctrl+S) tworzy jeden ZIP z przedmiotami, ogłoszeniami, zdjęciami i wyglądem grup (bez klucza API). „Wczytaj z pliku” (Ctrl+O) dołącza go do obecnych danych albo je zastępuje. Kopia sprzed wczytania trafia do `%LOCALAPPDATA%\VntdWardrobe\kopie`, program trzyma 5 ostatnich.
 
 ## Warto wiedzieć
 
+- Ctrl+F szuka w towarze, Ctrl+N dodaje przedmiot, a Esc wraca do listy. Wszystkie skróty pokazuje F1.
 - Ctrl+Z cofa każdą zmianę (pola, zdjęcia, grupy, usunięte przedmioty), a Ctrl+Y albo Ctrl+Shift+Z ją przywraca. Historia działa do zamknięcia programu.
 - Prawy przycisk na przedmiocie albo grupie otwiera menu: zmiana statusu, wystawianie, kopiowanie, usuwanie i inne.
 - Przeciągnij przedmiot z listy na grupę po lewej, żeby go przenieść. Przeciągnij grupę, żeby zmienić kolejność.

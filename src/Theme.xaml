@@ -107,10 +107,10 @@
   </Style>
   <!-- Przyciski okna: minimalizuj, maksymalizuj, zamknij -->
   <Style x:Key="Caption" TargetType="Button">
-    <Setter Property="Width" Value="46"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Focusable" Value="False"/>
+    <Setter Property="Width" Value="46"/><Setter Property="FontSize" Value="10"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Focusable" Value="False"/>
     <Setter Property="Tag" Value="{DynamicResource Hover}"/><Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-      <Border x:Name="b" Background="Transparent"><TextBlock Text="{TemplateBinding Content}" FontFamily="{StaticResource Icons}" FontSize="10" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+      <Border x:Name="b" Background="Transparent"><TextBlock Text="{TemplateBinding Content}" FontFamily="{StaticResource Icons}" FontSize="{TemplateBinding FontSize}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
       <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/></Trigger></ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>

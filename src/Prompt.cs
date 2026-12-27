@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace VntdWardrobe;
 
@@ -106,9 +107,19 @@ public static class Prompt
     public static string User(Listing l)
     {
         var sb = new StringBuilder("Przygotuj ogłoszenie dla przedmiotu ze zdjęć. Wszystkie zdjęcia pokazują tę samą ofertę.\n");
+        var fresh = Fresh(l);
+        var name = l.Owner?.Name.Trim() ?? "";
+        // Nazwa przejęta z tytułu od AI nie jest już wiedzą sprzedającego.
+        if (name.Length > 0 && (fresh || name != l.Title.Trim())) sb.Append("Nazwa u sprzedającego: ").Append(name).Append('\n');
+        if (fresh)
+            foreach (var (what, value) in new[] { ("Marka", l.Brand), ("Rozmiar", l.Size), ("Stan", l.Condition), ("Kolory", l.Colors), ("Materiał", l.Material) })
+                if (value.Trim().Length > 0) sb.Append(what).Append(" podany przez sprzedającego: ").Append(value.Trim()).Append('\n');
         sb.Append("Notatki sprzedającego: ").Append(string.IsNullOrWhiteSpace(l.Hints) ? "brak" : l.Hints.Trim());
         return sb.ToString();
     }
+
+    /// <summary>Czy pola ogłoszenia wypełnił sam sprzedający. Po generowaniu są w nich już odpowiedzi AI.</summary>
+    static bool Fresh(Listing l) => l.Valuation is null && l.Description.Length == 0;
 
     /// <summary>Wyciąga JSON z odpowiedzi (także otoczony tekstem lub ```), sprawdza go i wypełnia ogłoszenie.</summary>
     public static void Apply(Listing l, AiReply reply, AppSettings s, string model)
@@ -141,24 +152,27 @@ public static class Prompt
             }
         }
 
+        // To, co wpisał sprzedający, nie znika, gdy AI czegoś nie rozpozna.
+        var fresh = Fresh(l);
+        string Or(string now, string old) => fresh && now.Length == 0 ? old : now;
         l.Title = title.ReplaceLineEndings(" ");
         if (!string.IsNullOrWhiteSpace(s.Footer)) description = description.TrimEnd() + "\n\n" + s.Footer.Trim();
         l.Description = description.ReplaceLineEndings("\r\n");
         l.Hashtags = s.Hashtags
             ? string.Join(" ", Arr(r, "hashtags").Select(h => "#" + h.Replace("#", "").Replace(" ", "")).Where(h => h.Length > 1).Distinct())
             : "";
-        l.Category = Str(r, "category");
-        l.Brand = Str(r, "brand");
-        l.Size = Str(r, "size");
-        l.Condition = Pick(Listing.Conditions, Str(r, "condition"));
-        l.Colors = string.Join(", ", Arr(r, "colors").Take(2));
-        l.Material = Str(r, "material");
-        l.Package = Pick(Listing.Packages, Str(r, "package_size"));
+        l.Category = Or(Str(r, "category"), l.Category);
+        l.Brand = Or(Str(r, "brand"), l.Brand);
+        l.Size = Or(Str(r, "size"), l.Size);
+        l.Condition = Or(Pick(Listing.Conditions, Str(r, "condition")), l.Condition);
+        l.Colors = Or(string.Join(", ", Arr(r, "colors").Take(2)), l.Colors);
+        l.Material = Or(Str(r, "material"), l.Material);
+        l.Package = Or(Pick(Listing.Packages, Str(r, "package_size")), l.Package);
         l.Missing = Arr(r, "missing");
         l.PhotoTips = Arr(r, "photo_tips");
         l.Currency = s.MarketInfo.Currency;
         l.Valuation = v;
-        l.Price = v is null ? "" : Money(v.Recommended);
+        if (v is not null) l.Price = Money(v.Recommended);
     }
 
     public static string Money(decimal d) => d.ToString("0.##", CultureInfo.GetCultureInfo("pl-PL"));
@@ -207,7 +221,7 @@ public static class Prompt
         if (!e.TryGetProperty(name, out var v)) return 0;
         if (v.ValueKind == JsonValueKind.Number) return v.TryGetDecimal(out var d) ? d : 0;
         if (v.ValueKind != JsonValueKind.String) return 0;
-        var t = new string(v.GetString()!.Where(c => char.IsDigit(c) || c is '.' or ',').ToArray()).Replace(',', '.');
-        return decimal.TryParse(t, NumberStyles.Number, CultureInfo.InvariantCulture, out var x) ? x : 0;
+        // Tylko pierwsza kwota: z „50-60 zł” nie może powstać 5060.
+        return Amount.Parse(Regex.Match(v.GetString()!, @"\d[\d\s.,]*").Value.TrimEnd('.', ',', ' ')) ?? 0;
     }
 }

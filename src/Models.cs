@@ -90,6 +90,9 @@ public class ProviderSettings
     public string EncryptedKey { get; set; } = "";
 }
 
+/// <summary>Grupy z kolejnością, kolorami i ikonkami. Trafiają do pliku z kopią danych.</summary>
+public record GroupLook(List<string> Groups, List<string> Order, Dictionary<string, int> Colors, Dictionary<string, string> Icons);
+
 public class AppSettings
 {
     public string Provider { get; set; } = "gemini";
@@ -120,6 +123,23 @@ public class AppSettings
     public List<string> Groups { get; set; } = [];
     public int StockSort { get; set; }
     public bool StockSortReversed { get; set; }
+    public bool OnTop { get; set; }
+    /// <summary>Nazwa dysku w chmurze, na który idzie automatyczna kopia. Pusta, gdy wyłączona.</summary>
+    public string CloudName { get; set; } = "";
+    public string CloudRoot { get; set; } = "";
+
+    public GroupLook Look() => new([.. Groups], [.. GroupOrder], new(GroupColors), new(GroupIcons));
+
+    /// <summary>Przejmuje wygląd grup z pliku. Przy dołączaniu grupy, które już tu są, zostają przy swoim.</summary>
+    public void Take(GroupLook look, bool replace)
+    {
+        // Te kolekcje są współdzielone z resztą programu, więc zmienia się ich zawartość, a nie obiekty.
+        if (replace) { Groups.Clear(); GroupOrder.Clear(); GroupColors.Clear(); GroupIcons.Clear(); }
+        foreach (var g in look.Groups ?? []) if (!Groups.Contains(g, StringComparer.CurrentCultureIgnoreCase)) Groups.Add(g);
+        foreach (var g in look.Order ?? []) if (!GroupOrder.Contains(g)) GroupOrder.Add(g);
+        foreach (var (g, color) in look.Colors ?? []) GroupColors.TryAdd(g, color);
+        foreach (var (g, icon) in look.Icons ?? []) GroupIcons.TryAdd(g, icon);
+    }
 
     public ProviderSettings For(string id)
     {

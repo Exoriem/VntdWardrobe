@@ -1,23 +1,8 @@
 using System.Globalization;
-using System.IO;
 using System.Windows;
 using System.Windows.Data;
 
 namespace VntdWardrobe;
-
-public class PhotoConverter : IMultiValueConverter
-{
-    public static Storage? Storage;
-    public object? Convert(object[] v, Type t, object p, CultureInfo c)
-    {
-        if (Storage is null || v[0] is not string id || v[1] is not string file || file.Length == 0) return null;
-        var path = Storage.PhotoPath(new Listing { Id = id }, file);
-        try { return File.Exists(path) ? Photos.Load(path, int.Parse((string)p)) : null; }
-        catch (Exception e) when (e is IOException or NotSupportedException) { return null; }
-    }
-
-    public object[] ConvertBack(object v, Type[] t, object p, CultureInfo c) => throw new NotSupportedException();
-}
 
 public class VisibleWhen : IValueConverter
 {

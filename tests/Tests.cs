@@ -53,6 +53,56 @@ public class Tests
     }
 
     [Fact]
+    public void Ai_knows_what_the_seller_typed_and_does_not_erase_it()
+    {
+        var p = new Purchase { Name = "Polar Champion" };
+        var l = new Listing { Hints = "mała plama", Size = "XL", Brand = "Champion", Price = "80" };
+        Cards.Bind(p, l);
+        var text = Prompt.User(l);
+        Assert.Contains("Nazwa u sprzedającego: Polar Champion", text);
+        Assert.Contains("Rozmiar podany przez sprzedającego: XL", text);
+        Assert.Contains("mała plama", text);
+
+        Prompt.Apply(l, new AiReply("{\"title\":\"T\",\"description\":\"O\",\"size\":\"\",\"brand\":\"Nike\"}", false, []), new AppSettings(), "m");
+        Assert.Equal(("XL", "Nike", "80"), (l.Size, l.Brand, l.Price));
+        // Teraz w polach są odpowiedzi AI, więc nie wracają do niego jako wiedza sprzedającego.
+        Assert.DoesNotContain("podany przez sprzedającego", Prompt.User(l));
+        Assert.Contains("Polar Champion", Prompt.User(l));
+    }
+
+    [Theory]
+    [InlineData("\"1.200,50 zł\"", "1200,5")]
+    [InlineData("\"50-60 zł\"", "50")]
+    [InlineData("\"ok. 45,99\"", "45,99")]
+    [InlineData("85.5", "85,5")]
+    public void Price_from_ai_is_read_in_many_forms(string value, string price)
+    {
+        var l = new Listing();
+        Prompt.Apply(l, new AiReply("{\"title\":\"T\",\"description\":\"O\",\"price\":{\"recommended\":" + value + "}}", false, []), new AppSettings(), "m");
+        Assert.Equal(price, l.Price);
+    }
+
+    [Fact]
+    public async Task Many_photos_load_in_order_and_bad_ones_are_reported()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        var files = new List<string>();
+        for (var i = 0; i < 5; i++)
+        {
+            var file = Path.Combine(dir, i + ".png");
+            var enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(BitmapSource.Create(100 + 100 * i, 50, 96, 96, PixelFormats.Bgr24, null, new byte[(100 + 100 * i) * 3 * 50], (100 + 100 * i) * 3)));
+            using (var s = File.Create(file)) enc.Save(s);
+            files.Add(file);
+        }
+        File.WriteAllText(Path.Combine(dir, "zle.jpg"), "to nie zdjęcie");
+        files.Insert(2, Path.Combine(dir, "zle.jpg"));
+        var (added, errors) = await Photos.ImportAll(files, Path.Combine(dir, "cel"));
+        Assert.Equal([100, 200, 300, 400, 500], added.Select(f => Photos.Load(Path.Combine(dir, "cel", f), 0).PixelWidth));
+        Assert.Contains("zle.jpg", Assert.Single(errors));
+    }
+
+    [Fact]
     public void Short_description_uses_template_and_others_do_not()
     {
         var s = Prompt.System(new AppSettings { Length = "Krótki" }, false);
