@@ -1,0 +1,535 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace VntdWardrobe;
+
+/// <summary>Pozycja na liście grup. Key: null to wszystko, pusty tekst to rzeczy bez grupy.</summary>
+public record GroupRow(string? Key, string Name, string Note, string Color, string Icon)
+{
+    public Geometry? Shape => Key is null ? null : GroupIcons.Shape(Icon);
+    public string Letter => Key is null ? "\uE7B8" : Shape is not null ? "" : Name[..1].ToUpper();
+    public string? Hint => string.IsNullOrEmpty(Key) ? null : "Prawy przycisk: edycja, kolor i ikonka";
+}
+
+public partial class StockView : UserControl
+{
+    AppSettings settings = null!;
+    Storage storage = null!;
+    ObservableCollection<Purchase> items = null!;
+    ListBox groupList = null!;
+    readonly ObservableCollection<string> groupNames = [];
+    Purchase draft = new();
+    Listing draftCard = new();
+    readonly Chip[] filters = Chip.Make(["Wszystkie", .. Purchase.Statuses, "Zalegające", "Bez kosztu"]);
+    string? group;
+    /// <summary>Grupa dodawanego przedmiotu, gdy z nazwy nic nie wynika.</summary>
+    string fallback = "";
+    bool pickedByHand;
+    bool filling, paused;
+
+    /// <summary>Kliknięta rzecz: okno główne pokazuje całą jej kartę.</summary>
+    public event Action<Purchase>? Opened;
+    /// <summary>Nowy zakup z kartą: okno główne zaczyna je zapisywać.</summary>
+    public event Action<Purchase, Listing>? Added;
+    public event Action<Purchase>? DeleteAsked;
+    public event Action<Purchase>? PhotosAsked;
+    /// <summary>Dokłada do menu przedmiotu działania na ogłoszeniu.</summary>
+    public event Action<RowMenu, Purchase>? MenuOpened;
+    public event Action<string>? Said;
+    /// <summary>Komunikat o zmianie, którą warto dać od razu cofnąć.</summary>
+    public event Action<string>? Done;
+    /// <summary>Zmieniły się grupy, ich wygląd albo kolejność.</summary>
+    public event Action? LookChanged;
+    /// <summary>Nowy pusty przedmiot do dodania zastąpił poprzedni.</summary>
+    public event Action<Listing, Listing>? DraftReplaced;
+
+    public StockView() => InitializeComponent();
+
+    public void Init(AppSettings s, Storage st, ObservableCollection<Purchase> purchases, ListBox groups)
+    {
+        (settings, storage, items, groupList) = (s, st, purchases, groups);
+        filling = true;
+        Period.ItemsSource = Ledger.Periods;
+        Period.SelectedIndex = 0;
+        Show.ItemsSource = filters;
+        Show.SelectedIndex = 0;
+        FillSort();
+        foreach (var used in items.Select(p => p.Group)) Remember(used);
+        GroupPicker.Names = () => GroupOrder.Sort(settings.Groups);
+        GroupPicker.Create = CreateGroup;
+        filling = false;
+        groupList.SelectionChanged += (_, _) =>
+        {
+            if (filling || groupList.SelectedItem is not GroupRow g) return;
+            group = g.Key;
+            (fallback, pickedByHand) = (group ?? "", false);
+            SuggestGroup();
+            Refresh();
+        };
+        QuickGroup.Picked += () => pickedByHand = true;
+        GroupChip.Pick = (chip, p) => RowMenu.Open(chip, m => GroupChoices(m, p));
+        InitDrag();
+        RowMenu.Attach<Purchase>(List, (m, p) =>
+        {
+            m.Add("Otwórz kartę", "\uE8A7", (_, _) => Opened?.Invoke(p));
+            m.Line();
+            m.Statuses(Purchase.Statuses, p.Status, x => p.Status = x);
+            m.Line();
+            m.Branch("Przenieś do grupy", "\uE8DE", b => GroupChoices(b, p));
+            m.Add("Dodaj zdjęcia", "\uE722", (_, _) => PhotosAsked?.Invoke(p));
+            m.Line();
+            MenuOpened?.Invoke(m, p);
+            m.Line();
+            m.Add("Usuń przedmiot", "\uE74D", (_, _) => DeleteAsked?.Invoke(p), true);
+        });
+        RowMenu.Attach<GroupRow>(groupList, (m, g) => { if (!string.IsNullOrEmpty(g.Key)) FillGroupMenu(m); });
+        NewDraft("");
+    }
+
+    void GroupChoices(RowMenu b, Purchase p)
+    {
+        foreach (var g in Shown()) b.Group(g, g.Equals(p.Group, StringComparison.CurrentCultureIgnoreCase), () => MoveToGroup(p, g));
+        b.Group("", p.Group.Length == 0, () => MoveToGroup(p, ""));
+        b.Line();
+        b.Add("Nowa grupa…", "\uE710", (_, _) => { if (CreateGroup() is { } name) MoveToGroup(p, name); });
+    }
+
+    // ---------- Lista i podsumowanie ----------
+
+    (DateTime from, DateTime to) Range => Ledger.Range((string)Period.SelectedItem, DateTime.Today);
+
+    /// <summary>Układa listę od nowa. Zmiany w polach jej nie przeładowują, żeby rzecz nie znikała w trakcie edycji.</summary>
+    /// <param name="stay">Zostawia listę przewiniętą w tym samym miejscu, np. po powrocie z karty.</param>
+    public void Refresh(bool stay = false)
+    {
+        if (items is null || filling) return;
+        var show = (Show.SelectedItem as Chip ?? filters[0]).Name;
+        var found = Searched().Where(p => Fits(p, show));
+        var rows = StockSort.Apply(found, settings.StockSort, settings.StockSortReversed);
+        var chosen = List.SelectedItem as Purchase;
+        var offset = Inside<ScrollViewer>(List)?.VerticalOffset ?? 0;
+        List.ItemsSource = rows;
+        List.SelectedItem = chosen is not null && rows.Contains(chosen) ? chosen : null;
+        Empty.Text = rows.Count > 0 ? "" : items.Count == 0
+            ? "Nie masz jeszcze przedmiotów. Przeciągnij tu zdjęcia, wpisz nazwę i koszt, a potem naciśnij Enter."
+            : "Brak przedmiotów w tym widoku.";
+        UpdateTotals();
+        if (stay && offset > 0) Dispatcher.BeginInvoke(() => Inside<ScrollViewer>(List)?.ScrollToVerticalOffset(offset), System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    void FillSort()
+    {
+        var was = filling;
+        filling = true;
+        Sort.ItemsSource = StockSort.Names(settings.StockSortReversed);
+        Sort.SelectedIndex = settings.StockSort = Math.Clamp(settings.StockSort, 0, Sort.Items.Count - 1);
+        filling = was;
+    }
+
+    void Sort_Changed(object s, SelectionChangedEventArgs e)
+    {
+        if (items is null || filling || Sort.SelectedIndex < 0) return;
+        settings.StockSort = Sort.SelectedIndex;
+        SortChanged();
+    }
+
+    void Reverse_Click(object s, RoutedEventArgs e)
+    {
+        settings.StockSortReversed = !settings.StockSortReversed;
+        FillSort();
+        SortChanged();
+    }
+
+    void SortChanged() { SaveSettings(); Refresh(); Inside<ScrollViewer>(List)?.ScrollToTop(); }
+
+    /// <summary>Trwa zmiana nazwy albo usuwanie grupy.</summary>
+    public bool Regrouping => paused;
+
+    /// <summary>Rzeczy w kolejności z listy, do przechodzenia między kartami.</summary>
+    public List<Purchase> Order => [.. List.Items.Cast<Purchase>()];
+    public void Mark(Purchase p) { List.SelectedItem = p; List.ScrollIntoView(p); }
+
+    static bool Fits(Purchase p, string show) => show switch { "Wszystkie" => true, "Zalegające" => p.IsStale, "Bez kosztu" => p.TotalCost is null, _ => p.Status == show };
+
+    /// <summary>Rzeczy z wybranej grupy, okresu i wyszukiwania, jeszcze bez filtra statusu.</summary>
+    IEnumerable<Purchase> Searched()
+    {
+        var q = Find.Text.Trim();
+        return InGroup()
+            .Where(p => Ledger.InRange(p.Bought, Range) || (p.IsSold && Ledger.InRange(p.Sold, Range)))
+            .Where(p => q.Length == 0 || $"{p.DisplayName} {p.Group} {p.Source} {p.Note} {p.Card?.Title} {p.Card?.Brand} {p.Card?.Size}".Contains(q, StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    IEnumerable<Purchase> InGroup() => group is null ? items : items.Where(p => p.Group.Equals(group, StringComparison.CurrentCultureIgnoreCase));
+
+    public void UpdateTotals()
+    {
+        if (paused) return;
+        UpdateGroups();
+        var searched = Searched().ToList();
+        foreach (var f in filters) f.Count = searched.Count(p => Fits(p, f.Name)).ToString();
+        var look = (groupList.ItemsSource as List<GroupRow>)?.Find(r => string.Equals(r.Key, group, StringComparison.CurrentCultureIgnoreCase));
+        Paint.SetSolid(HeadingTile, look?.Color ?? "Accent");
+        HeadingShape.Data = look?.Shape;
+        HeadingLetter.Text = look?.Letter ?? "";
+        HeadingLetter.FontWeight = group is null ? FontWeights.Normal : FontWeights.Bold;
+        HeadingLetter.SetResourceReference(TextBlock.FontFamilyProperty, group is null ? "Icons" : "Display");
+        var c = settings.MarketInfo.Currency;
+        var t = Ledger.Sum(InGroup(), Range, c);
+        Heading.Text = group switch { null => "Cały towar", "" => "Bez grupy", _ => group };
+        RenameButton.Visibility = string.IsNullOrEmpty(group) ? Visibility.Collapsed : Visibility.Visible;
+        QuickCost.Tag = $"Koszt, {c}";
+        Chart.Show(Ledger.Monthly(InGroup(), c, DateTime.Today, 8), c);
+
+        Spent.Text = Amount.Text(t.Spent, c);
+        SpentNote.Text = $"{t.BoughtCount} szt.";
+        Revenue.Text = Amount.Text(t.Revenue, c);
+        RevenueNote.Text = $"{t.SoldCount} szt." + (t.AverageDays is { } d ? $", średnio po {d:0} dn." : "");
+        ProfitText.Text = Amount.Signed(t.Profit, c);
+        ProfitText.SetResourceReference(TextBlock.ForegroundProperty, t.Profit < 0 ? "Danger" : t.Profit > 0 ? "Good" : "Text");
+        var goal = Amount.Parse(settings.MonthlyGoal) ?? 0;
+        ProfitNote.Text = group is null && goal > 0 && (string)Period.SelectedItem == "Ten miesiąc"
+            ? $"Cel: {Amount.Text(goal, c)}, masz {Math.Max(0, t.Profit) / goal:0%}"
+            : t.ProfitCost > 0 ? $"zwrot {t.Profit / t.ProfitCost:0%}" : "sprzedaż minus koszt";
+        Frozen.Text = Amount.Text(t.Frozen, c);
+        FrozenNote.Text = $"{t.StockCount} szt. na dziś";
+        if (t.Incomplete > 0) SpentNote.Text += $", bez kwoty: {t.Incomplete}";
+        if (t.OtherCurrency > 0) SpentNote.Text += $", inna waluta: {t.OtherCurrency}";
+    }
+
+    void UpdateGroups()
+    {
+        // Nazwy są dopasowywane po jednej: podmiana całej listy wyczyściłaby otwarte pole grupy.
+        foreach (var used in items.Select(p => p.Group)) Remember(used);
+        var names = GroupOrder.Sort(settings.Groups);
+        foreach (var old in groupNames.Except(names).ToList()) groupNames.Remove(old);
+        for (var i = 0; i < names.Count; i++)
+        {
+            var at = groupNames.IndexOf(names[i]);
+            if (at < 0) groupNames.Insert(i, names[i]);
+            else if (at != i) groupNames.Move(at, i);
+        }
+        if (!string.IsNullOrEmpty(group) && !names.Contains(group, StringComparer.CurrentCultureIgnoreCase)) group = null;
+
+        GroupRow Row(string? key, string name, IEnumerable<Purchase> own)
+        {
+            var t = Ledger.Sum(own, Ledger.Range("", DateTime.Today), settings.MarketInfo.Currency);
+            return new GroupRow(key, name, $"{t.StockCount} na stanie, zysk {Amount.Signed(t.Profit, settings.MarketInfo.Currency)}", key is null ? "Accent" : GroupColors.Key(key), GroupIcons.Of(key));
+        }
+        var rows = new List<GroupRow> { Row(null, "Cały towar", items) };
+        rows.AddRange(names.Select(n => Row(n, n, items.Where(p => p.Group.Equals(n, StringComparison.CurrentCultureIgnoreCase)))));
+        if (names.Count > 0) rows.Add(Row("", "Bez grupy", items.Where(p => p.Group.Length == 0)));
+        else if (group == "") group = null;
+        if (groupList.ItemsSource is List<GroupRow> now && now.SequenceEqual(rows) && (groupList.SelectedItem as GroupRow)?.Key == group) return;
+        filling = true;
+        groupList.ItemsSource = rows;
+        groupList.SelectedItem = rows.First(r => string.Equals(r.Key, group, StringComparison.CurrentCultureIgnoreCase));
+        filling = false;
+    }
+
+    void Filter_Changed(object s, EventArgs e) => Refresh();
+
+    void EditGroup_Click(object s, RoutedEventArgs e) => Rename_Click(s, e);
+
+    /// <summary>Grupa zostaje na liście, nawet gdy przeniesiesz z niej wszystkie rzeczy.</summary>
+    void Remember(string name) { if (name.Length > 0 && !settings.Groups.Contains(name, StringComparer.CurrentCultureIgnoreCase)) settings.Groups.Add(name); }
+    void Forget(string name) => settings.Groups.RemoveAll(g => g.Equals(name, StringComparison.CurrentCultureIgnoreCase));
+
+    public void NewGroup()
+    {
+        if (CreateGroup() is not { } name) return;
+        group = draft.Group = fallback = name;
+        SaveLook();
+    }
+
+    /// <summary>Okno nowej grupy: nazwa, ikonka i kolor. Zwraca nazwę albo null.</summary>
+    public string? CreateGroup()
+    {
+        if (GroupDialog.Ask(Window.GetWindow(this)!, null, Exists) is not { } g) return null;
+        Remember(g.Name);
+        GroupColors.Set(g.Name, g.Color);
+        GroupIcons.Set(g.Name, g.Icon);
+        SaveLook();
+        return g.Name;
+    }
+
+    bool Exists(string name) => settings.Groups.Contains(name, StringComparer.CurrentCultureIgnoreCase);
+
+    void DeleteGroup_Click(object s, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(group)) return;
+        var own = InGroup().ToList();
+        if (own.Count > 0 && !Dialog.Show(Window.GetWindow(this), "Usunąć grupę?", $"Rzeczy z grupy „{group}” ({own.Count}) zostaną w towarze, tylko bez grupy.", "Usuń grupę", "Anuluj")) return;
+        Dissolve(own);
+    }
+
+    /// <summary>Zmienia grupę wielu rzeczom naraz. Podsumowanie liczy się dopiero na końcu, bo w połowie istniałyby obie nazwy.</summary>
+    void SetGroup(List<Purchase> own, string name)
+    {
+        paused = true;
+        try { foreach (var p in own) p.Group = name; }
+        finally { paused = false; }
+    }
+
+    void Dissolve(List<Purchase> own)
+    {
+        var name = group!;
+        if (draft.Group.Equals(name, StringComparison.CurrentCultureIgnoreCase)) draft.Group = "";
+        SetGroup(own, "");
+        Forget(name);
+        GroupOrder.Rename(name, "");
+        group = null;
+        SaveLook();
+        Done?.Invoke($"Usunięto grupę „{name}”");
+    }
+
+    /// <summary>Nazwane grupy w kolejności z listy.</summary>
+    List<string> Shown() => [.. groupNames];
+
+    void MoveToGroup(Purchase p, string name)
+    {
+        if (name.Equals(p.Group, StringComparison.CurrentCultureIgnoreCase)) return;
+        name = Shown().Find(g => g.Equals(name, StringComparison.CurrentCultureIgnoreCase)) ?? name;
+        p.Group = name;
+        if (IsVisible) Refresh(true); // przy otwartej karcie lista ułoży się po powrocie
+        Done?.Invoke(name.Length > 0 ? $"Przeniesiono do grupy „{name}”" : "Przedmiot jest teraz bez grupy");
+    }
+
+    void Reorder(string name, int gap) { if (GroupOrder.Move(Shown(), name, gap)) SaveLook(); }
+
+    void FillGroupMenu(RowMenu m)
+    {
+        m.Add("Edytuj grupę…", "\uE70F", Rename_Click);
+        var at = Shown().FindIndex(g => g.Equals(group, StringComparison.CurrentCultureIgnoreCase));
+        if (at > 0) m.Add("Przesuń wyżej", "\uE74A", (_, _) => Reorder(group!, at - 1));
+        if (at >= 0 && at < groupNames.Count - 1) m.Add("Przesuń niżej", "\uE74B", (_, _) => Reorder(group!, at + 2));
+        m.Line();
+        m.Colors(GroupColors.Key(group ?? ""), color => { GroupColors.Set(group!, color); SaveLook(); });
+        m.Line();
+        m.Icons(GroupIcons.Of(group), group!, icon => { GroupIcons.Set(group!, icon); SaveLook(); });
+        m.Line();
+        m.Add("Usuń grupę", "\uE74D", DeleteGroup_Click, true);
+    }
+
+    void SaveLook() { ShowLook(); LookChanged?.Invoke(); }
+
+    void ShowLook()
+    {
+        Refresh(true);
+        QuickGroup.Fill();
+        SaveSettings();
+    }
+
+    /// <summary>Wiele zmian naraz bez przeliczania w połowie, a potem lista ułożona od nowa.</summary>
+    public void Quietly(Action work)
+    {
+        paused = true;
+        try { work(); }
+        finally { paused = false; }
+        ShowLook();
+    }
+
+    void SaveSettings()
+    {
+        try { storage.SaveSettings(settings); }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Say("Nie udało się zapisać ustawień: " + x.Message); }
+    }
+
+    void Rename_Click(object s, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(group)) return;
+        if (GroupDialog.Ask(Window.GetWindow(this)!, group, Exists) is not { } look) return;
+        var name = look.Name;
+        if (name != group)
+        {
+            var own = InGroup().ToList();
+            if (draft.Group.Equals(group, StringComparison.CurrentCultureIgnoreCase)) draft.Group = name;
+            GroupColors.Rename(group, name);
+            GroupIcons.Rename(group, name);
+            GroupOrder.Rename(group, name);
+            GroupColors.Set(name, look.Color);
+            GroupIcons.Set(name, look.Icon);
+            Forget(group);
+            Remember(name);
+            group = name;
+            SetGroup(own, name);
+        }
+        GroupColors.Set(name, look.Color);
+        GroupIcons.Set(name, look.Icon);
+        SaveLook();
+    }
+
+    public void Export()
+    {
+        if (List.Items.Count == 0) { Say("Lista jest pusta, nie ma czego eksportować"); return; }
+        var d = new Microsoft.Win32.SaveFileDialog { Title = "Eksport do Excela", Filter = "Tabela CSV (Excel)|*.csv", FileName = $"towar-{DateTime.Today:yyyy-MM-dd}.csv" };
+        if (d.ShowDialog(Window.GetWindow(this)) != true) return;
+        try
+        {
+            File.WriteAllText(d.FileName, Ledger.Csv(List.Items.Cast<Purchase>()), new UTF8Encoding(true));
+            Say($"Zapisano przedmioty: {List.Items.Count}. Plik: {Path.GetFileName(d.FileName)}");
+        }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Say("Nie udało się zapisać: " + x.Message); }
+    }
+
+    void Say(string text) => Said?.Invoke(text);
+
+    // ---------- Szybkie dodawanie ----------
+
+    void NewDraft(string groupName)
+    {
+        var old = draftCard;
+        (fallback, pickedByHand) = (groupName, false);
+        draft = new Purchase { Group = groupName, Currency = settings.MarketInfo.Currency, Extra = settings.DefaultExtraCost };
+        draftCard = new Listing { Currency = draft.Currency };
+        draftCard.Photos.CollectionChanged += (_, _) => ShowSplit();
+        Quick.DataContext = draft;
+        QuickStrip.DataContext = draftCard;
+        DraftReplaced?.Invoke(old, draftCard);
+        // Pola są znowu puste, więc ich własne cofanie nie może przywracać tekstu poprzedniego przedmiotu.
+        Dispatcher.BeginInvoke(() => { foreach (var box in (TextBox[])[QuickName, QuickCost]) { box.IsUndoEnabled = false; box.IsUndoEnabled = true; } }, System.Windows.Threading.DispatcherPriority.Loaded);
+        ShowSplit();
+    }
+
+    void QuickName_Changed(object s, TextChangedEventArgs e) => SuggestGroup();
+
+    /// <summary>Grupa dobiera się sama po nazwie, dopóki użytkownik nie wybierze własnej.</summary>
+    void SuggestGroup() { if (!pickedByHand && settings is not null) draft.Group = GroupIcons.GroupFor(QuickName.Text, Shown()) ?? fallback; }
+
+    void ShowSplit() => SplitButton.Visibility = draftCard.Photos.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+
+    public void FocusQuick() => QuickName.Focus();
+
+    void Quick_KeyDown(object s, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || e.OriginalSource is not TextBox) return;
+        AddDraft();
+        e.Handled = true;
+    }
+
+    void QuickAdd_Click(object s, RoutedEventArgs e) => AddDraft();
+
+    void AddDraft()
+    {
+        if (draftCard.Photos.Count == 0 && draft.Name.Trim().Length == 0 && draft.Cost.Trim().Length == 0) { Say("Dodaj zdjęcie, nazwę albo koszt"); return; }
+        if (!CostFits()) return;
+        var p = draft;
+        p.Created = DateTime.Now;
+        p.Bought = DateTime.Today;
+        p.Currency = settings.MarketInfo.Currency;
+        draftCard.Created = p.Created;
+        Add(p, draftCard);
+        NewDraft(pickedByHand ? p.Group : group ?? "");
+        Say($"Dodano: {p.LinkLabel}" + (p.TotalCost is null ? ". Uzupełnij koszt na liście." : ""));
+        QuickName.Focus();
+    }
+
+    bool CostFits()
+    {
+        if (draft.Cost.Trim().Length == 0 || Amount.Parse(draft.Cost) is not null) return true;
+        Say("Koszt musi być liczbą, np. 25 albo 12,50");
+        QuickCost.Focus();
+        return false;
+    }
+
+    /// <summary>Paczka różnych rzeczy: z każdego zdjęcia powstaje osobny zakup.</summary>
+    void Split_Click(object s, RoutedEventArgs e)
+    {
+        if (!CostFits()) return;
+        var (from, card, count) = (draft, draftCard, draftCard.Photos.Count);
+        try
+        {
+            foreach (var f in card.Photos.ToList())
+            {
+                var p = new Purchase { Name = from.Name, Group = from.Group, Cost = from.Cost, Currency = settings.MarketInfo.Currency, Extra = from.Extra };
+                var l = Cards.New(p);
+                Directory.CreateDirectory(storage.PhotosOf(l));
+                File.Move(storage.PhotoPath(card, f), storage.PhotoPath(l, f));
+                card.Photos.Remove(f);
+                l.Photos.Add(f);
+                Add(p, l);
+            }
+        }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Say("Nie udało się przenieść zdjęcia: " + x.Message); return; }
+        DropDraft();
+        NewDraft(pickedByHand ? from.Group : group ?? "");
+        Say($"Dodano przedmioty: {count}." + (from.TotalCost is null ? " Wpisz koszty na liście." : ""));
+    }
+
+    /// <summary>Dodaje zakup i pilnuje, żeby był od razu widoczny na liście.</summary>
+    public void Add(Purchase p, Listing card)
+    {
+        Cards.Bind(p, card);
+        items.Add(p);
+        Added?.Invoke(p, card);
+        filling = true;
+        Find.Text = "";
+        Show.SelectedIndex = 0;
+        if (!Ledger.InRange(p.Bought, Range)) Period.SelectedIndex = 0;
+        if (group is not null && !group.Equals(p.Group, StringComparison.CurrentCultureIgnoreCase)) group = null;
+        filling = false;
+        Refresh();
+    }
+
+    /// <summary>Wszystkie zdjęcia należą do dodawanej właśnie rzeczy.</summary>
+    public void AddFiles(string[] files)
+    {
+        var errors = new List<string>();
+        Mouse.OverrideCursor = Cursors.Wait;
+        try
+        {
+            foreach (var f in files)
+                try { draftCard.Photos.Add(Photos.Import(f, storage.PhotosOf(draftCard))); }
+                catch (Exception x) when (x is InvalidOperationException or IOException or UnauthorizedAccessException) { errors.Add(x.Message); }
+        }
+        finally { Mouse.OverrideCursor = null; }
+        if (errors.Count > 0) Say(errors[0]);
+        QuickCost.Focus();
+    }
+
+    public void AddImage(BitmapSource image)
+    {
+        draftCard.Photos.Add(Photos.Import(image, storage.PhotosOf(draftCard)));
+        QuickCost.Focus();
+    }
+
+    void QuickRemove_Click(object s, RoutedEventArgs e)
+    {
+        var f = (string)((FrameworkElement)s).DataContext;
+        draftCard.Photos.Remove(f);
+        try { storage.TrashPhoto(draftCard, f); } catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
+        Done?.Invoke("Usunięto zdjęcie");
+    }
+
+    public void ResetDraft() { DropDraft(); NewDraft(draft.Group); }
+
+    /// <summary>Usuwa zdjęcia zakupu, którego nie dodano.</summary>
+    public void DropDraft() { try { storage.Delete(draftCard); } catch (Exception x) when (x is IOException or UnauthorizedAccessException) { } }
+
+    void QuickPhoto_Click(object s, RoutedEventArgs e) { if (MainWindow.PickFiles(Window.GetWindow(this)!) is { } f) AddFiles(f); }
+
+    void List_KeyDown(object s, KeyEventArgs e)
+    {
+        if (List.SelectedItem is not Purchase p || e.OriginalSource is not ListBoxItem) return;
+        if (e.Key == Key.Enter) { e.Handled = true; Opened?.Invoke(p); }
+        if (e.Key == Key.Delete) { e.Handled = true; DeleteAsked?.Invoke(p); }
+    }
+
+    public void Select(Purchase p)
+    {
+        filling = true;
+        group = null;
+        Find.Text = "";
+        Show.SelectedIndex = Period.SelectedIndex = 0;
+        filling = false;
+        Refresh();
+        List.SelectedItem = p;
+        List.ScrollIntoView(p);
+    }
+}
