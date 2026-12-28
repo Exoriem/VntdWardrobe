@@ -15,7 +15,7 @@ public record GroupRow(string? Key, string Name, string Note, string Color, stri
 {
     public Geometry? Shape => Key is null ? null : GroupIcons.Shape(Icon);
     public string Letter => Key is null ? "\uE7B8" : Shape is not null ? "" : Name[..1].ToUpper();
-    public string? Hint => string.IsNullOrEmpty(Key) ? null : "Prawy przycisk: edycja, kolor i ikonka";
+    public string? Hint => string.IsNullOrEmpty(Key) ? null : T("Prawy przycisk: edycja, kolor i ikonka");
 }
 
 public partial class StockView : UserControl
@@ -57,7 +57,7 @@ public partial class StockView : UserControl
     {
         (settings, storage, items, groupList) = (s, st, purchases, groups);
         filling = true;
-        Period.ItemsSource = Ledger.Periods;
+        Period.ItemsSource = Choice.Of(Ledger.Periods);
         Period.SelectedIndex = 0;
         Show.ItemsSource = filters;
         Show.SelectedIndex = 0;
@@ -83,16 +83,16 @@ public partial class StockView : UserControl
         RowMenu.Attach<Purchase>(List, (m, p) =>
         {
             if (Together(p) is { Count: > 1 } many) { FillManyMenu(m, many); return; }
-            m.Add("Otwórz kartę", "\uE8A7", (_, _) => Opened?.Invoke(p));
+            m.Add(T("Otwórz kartę"), "\uE8A7", (_, _) => Opened?.Invoke(p));
             m.Line();
             m.Statuses(Purchase.Statuses, p.Status, x => p.Status = x);
             m.Line();
-            m.Branch("Przenieś do grupy", "\uE8DE", b => GroupChoices(b, [p]));
-            m.Add("Dodaj zdjęcia", "\uE722", (_, _) => PhotosAsked?.Invoke(p));
+            m.Branch(T("Przenieś do grupy"), "\uE8DE", b => GroupChoices(b, [p]));
+            m.Add(T("Dodaj zdjęcia"), "\uE722", (_, _) => PhotosAsked?.Invoke(p));
             m.Line();
             MenuOpened?.Invoke(m, p);
             m.Line();
-            m.Add("Usuń przedmiot", "\uE74D", (_, _) => DeleteAsked?.Invoke([p]), true);
+            m.Add(T("Usuń przedmiot"), "\uE74D", (_, _) => DeleteAsked?.Invoke([p]), true);
         });
         RowMenu.Attach<GroupRow>(groupList, (m, g) => { if (!string.IsNullOrEmpty(g.Key)) FillGroupMenu(m); });
         NewDraft("");
@@ -104,7 +104,7 @@ public partial class StockView : UserControl
         foreach (var g in Shown()) b.Group(g, All(g), () => MoveToGroup(own, g));
         b.Group("", All(""), () => MoveToGroup(own, ""));
         b.Line();
-        b.Add("Nowa grupa…", "\uE710", (_, _) => { if (CreateGroup() is { } name) MoveToGroup(own, name); });
+        b.Add(T("Nowa grupa…"), "\uE710", (_, _) => { if (CreateGroup() is { } name) MoveToGroup(own, name); });
     }
 
     // ---------- Zaznaczanie wielu rzeczy ----------
@@ -119,20 +119,20 @@ public partial class StockView : UserControl
         m.Statuses(Purchase.Statuses, many.All(p => p.Status == many[0].Status) ? many[0].Status : "", x =>
         {
             foreach (var p in many) p.Status = x;
-            Done?.Invoke($"{x}: {many.Count} szt.");
+            Done?.Invoke(F($"{T(x)}: {many.Count} szt."));
         });
         m.Line();
-        m.Branch("Przenieś do grupy", "\uE8DE", b => GroupChoices(b, many));
-        m.Add("Odznacz", "\uE711", (_, _) => Unpick());
+        m.Branch(T("Przenieś do grupy"), "\uE8DE", b => GroupChoices(b, many));
+        m.Add(T("Odznacz"), "\uE711", (_, _) => Unpick());
         m.Line();
-        m.Add($"Usuń przedmioty: {many.Count}", "\uE74D", (_, _) => DeleteAsked?.Invoke(many), true);
+        m.Add(F($"Usuń przedmioty: {many.Count}"), "\uE74D", (_, _) => DeleteAsked?.Invoke(many), true);
     }
 
     void ShowPicked()
     {
         var n = List.SelectedItems.Count;
         PickedButton.Visibility = n > 1 ? Visibility.Visible : Visibility.Collapsed;
-        if (n > 1) PickedText.Text = $"Zaznaczone: {n}";
+        if (n > 1) PickedText.Text = F($"Zaznaczone: {n}");
     }
 
     void Picked_Click(object s, RoutedEventArgs e) => Unpick();
@@ -143,7 +143,8 @@ public partial class StockView : UserControl
 
     // ---------- Lista i podsumowanie ----------
 
-    (DateTime from, DateTime to) Range => Ledger.Range((string)Period.SelectedItem, DateTime.Today);
+    (DateTime from, DateTime to) Range => Ledger.Range(PeriodKey, DateTime.Today);
+    string PeriodKey => ((Choice)Period.SelectedItem).Key;
 
     /// <summary>Układa listę od nowa. Zmiany w polach jej nie przeładowują, żeby rzecz nie znikała w trakcie edycji.</summary>
     /// <param name="stay">Zostawia listę przewiniętą w tym samym miejscu, np. po powrocie z karty.</param>
@@ -163,8 +164,8 @@ public partial class StockView : UserControl
             if (chosen.Count > 0) foreach (var p in rows.Where(chosen.Contains)) List.SelectedItems.Add(p);
         }
         Empty.Text = rows.Count > 0 ? "" : items.Count == 0
-            ? "Nie masz jeszcze przedmiotów. Przeciągnij tu zdjęcia, wpisz nazwę i koszt, a potem naciśnij Enter."
-            : "Brak przedmiotów w tym widoku.";
+            ? T("Nie masz jeszcze przedmiotów. Przeciągnij tu zdjęcia, wpisz nazwę i koszt, a potem naciśnij Enter.")
+            : T("Brak przedmiotów w tym widoku.");
         UpdateTotals();
         if (!same) Dispatcher.BeginInvoke(() => Inside<ScrollViewer>(List)?.ScrollToVerticalOffset(stay ? offset : 0), DispatcherPriority.Loaded);
     }
@@ -263,25 +264,25 @@ public partial class StockView : UserControl
         HeadingLetter.SetResourceReference(TextBlock.FontFamilyProperty, group is null ? "Icons" : "Display");
         var c = settings.MarketInfo.Currency;
         var t = Ledger.Sum(InGroup(), Range, c);
-        Heading.Text = group switch { null => "Cały towar", "" => "Bez grupy", _ => group };
+        Heading.Text = group switch { null => T("Cały towar"), "" => T("Bez grupy"), _ => group };
         RenameButton.Visibility = string.IsNullOrEmpty(group) ? Visibility.Collapsed : Visibility.Visible;
-        QuickCost.Tag = $"Koszt, {c}";
+        QuickCost.Tag = F($"Koszt, {c}");
         Chart.Show(Ledger.Monthly(InGroup(), c, DateTime.Today, 8), c);
 
         Spent.Text = Amount.Text(t.Spent, c);
-        SpentNote.Text = $"{t.BoughtCount} szt.";
+        SpentNote.Text = F($"{t.BoughtCount} szt.");
         Revenue.Text = Amount.Text(t.Revenue, c);
-        RevenueNote.Text = $"{t.SoldCount} szt." + (t.AverageDays is { } d ? $", średnio po {d:0} dn." : "");
+        RevenueNote.Text = F($"{t.SoldCount} szt.") + (t.AverageDays is { } d ? F($", średnio po {d:0} dn.") : "");
         ProfitText.Text = Amount.Signed(t.Profit, c);
         ProfitText.SetResourceReference(TextBlock.ForegroundProperty, t.Profit < 0 ? "Danger" : t.Profit > 0 ? "Good" : "Text");
         var goal = Amount.Parse(settings.MonthlyGoal) ?? 0;
-        ProfitNote.Text = group is null && goal > 0 && (string)Period.SelectedItem == "Ten miesiąc"
-            ? $"Cel: {Amount.Text(goal, c)}, masz {Math.Max(0, t.Profit) / goal:0%}"
-            : t.ProfitCost > 0 ? $"zwrot {t.Profit / t.ProfitCost:0%}" : "sprzedaż minus koszt";
+        ProfitNote.Text = group is null && goal > 0 && PeriodKey == "Ten miesiąc"
+            ? F($"Cel: {Amount.Text(goal, c)}, masz {Math.Max(0, t.Profit) / goal:0%}")
+            : t.ProfitCost > 0 ? F($"zwrot {t.Profit / t.ProfitCost:0%}") : T("sprzedaż minus koszt");
         Frozen.Text = Amount.Text(t.Frozen, c);
-        FrozenNote.Text = $"{t.StockCount} szt. na dziś";
-        if (t.Incomplete > 0) SpentNote.Text += $", bez kwoty: {t.Incomplete}";
-        if (t.OtherCurrency > 0) SpentNote.Text += $", inna waluta: {t.OtherCurrency}";
+        FrozenNote.Text = F($"{t.StockCount} szt. na dziś");
+        if (t.Incomplete > 0) SpentNote.Text += F($", bez kwoty: {t.Incomplete}");
+        if (t.OtherCurrency > 0) SpentNote.Text += F($", inna waluta: {t.OtherCurrency}");
     }
 
     void UpdateGroups()
@@ -301,12 +302,12 @@ public partial class StockView : UserControl
         GroupRow Row(string? key, string name, IEnumerable<Purchase> inside)
         {
             var t = Ledger.Sum(inside, Ledger.Range("", DateTime.Today), settings.MarketInfo.Currency);
-            return new GroupRow(key, name, $"{t.StockCount} na stanie, zysk {Amount.Signed(t.Profit, settings.MarketInfo.Currency)}", key is null ? "Accent" : GroupColors.Key(key), GroupIcons.Of(key));
+            return new GroupRow(key, name, F($"{t.StockCount} na stanie, zysk {Amount.Signed(t.Profit, settings.MarketInfo.Currency)}"), key is null ? "Accent" : GroupColors.Key(key), GroupIcons.Of(key));
         }
         var own = items.ToLookup(p => p.Group, StringComparer.CurrentCultureIgnoreCase);
-        var rows = new List<GroupRow> { Row(null, "Cały towar", items) };
+        var rows = new List<GroupRow> { Row(null, T("Cały towar"), items) };
         rows.AddRange(names.Select(n => Row(n, n, own[n])));
-        if (names.Count > 0) rows.Add(Row("", "Bez grupy", own[""]));
+        if (names.Count > 0) rows.Add(Row("", T("Bez grupy"), own[""]));
         else if (group == "") group = null;
         if (groupList.ItemsSource is List<GroupRow> now && now.SequenceEqual(rows) && (groupList.SelectedItem as GroupRow)?.Key == group) return;
         filling = true;
@@ -359,7 +360,7 @@ public partial class StockView : UserControl
     {
         if (string.IsNullOrEmpty(group)) return;
         var own = InGroup().ToList();
-        if (own.Count > 0 && !Dialog.Show(Window.GetWindow(this), "Usunąć grupę?", $"Rzeczy z grupy „{group}” ({own.Count}) zostaną w towarze, tylko bez grupy.", "Usuń grupę", "Anuluj")) return;
+        if (own.Count > 0 && !Dialog.Show(Window.GetWindow(this), T("Usunąć grupę?"), F($"Rzeczy z grupy „{group}” ({own.Count}) zostaną w towarze, tylko bez grupy."), T("Usuń grupę"), T("Anuluj"))) return;
         Dissolve(own);
     }
 
@@ -380,7 +381,7 @@ public partial class StockView : UserControl
         GroupOrder.Rename(name, "");
         group = null;
         SaveLook();
-        Done?.Invoke($"Usunięto grupę „{name}”");
+        Done?.Invoke(F($"Usunięto grupę „{name}”"));
     }
 
     /// <summary>Nazwane grupy w kolejności z listy.</summary>
@@ -394,24 +395,24 @@ public partial class StockView : UserControl
         foreach (var p in moving) p.Group = name;
         if (IsVisible) Refresh(true); // przy otwartej karcie lista ułoży się po powrocie
         Done?.Invoke(moving.Count == 1
-            ? name.Length > 0 ? $"Przeniesiono do grupy „{name}”" : "Przedmiot jest teraz bez grupy"
-            : (name.Length > 0 ? $"Przeniesiono do grupy „{name}”" : "Bez grupy") + $": {moving.Count} szt.");
+            ? name.Length > 0 ? F($"Przeniesiono do grupy „{name}”") : T("Przedmiot jest teraz bez grupy")
+            : (name.Length > 0 ? F($"Przeniesiono do grupy „{name}”") : T("Bez grupy")) + F($": {moving.Count} szt."));
     }
 
     void Reorder(string name, int gap) { if (GroupOrder.Move(Shown(), name, gap)) SaveLook(); }
 
     void FillGroupMenu(RowMenu m)
     {
-        m.Add("Edytuj grupę…", "\uE70F", Rename_Click);
+        m.Add(T("Edytuj grupę…"), "\uE70F", Rename_Click);
         var at = Shown().FindIndex(g => g.Equals(group, StringComparison.CurrentCultureIgnoreCase));
-        if (at > 0) m.Add("Przesuń wyżej", "\uE74A", (_, _) => Reorder(group!, at - 1));
-        if (at >= 0 && at < groupNames.Count - 1) m.Add("Przesuń niżej", "\uE74B", (_, _) => Reorder(group!, at + 2));
+        if (at > 0) m.Add(T("Przesuń wyżej"), "\uE74A", (_, _) => Reorder(group!, at - 1));
+        if (at >= 0 && at < groupNames.Count - 1) m.Add(T("Przesuń niżej"), "\uE74B", (_, _) => Reorder(group!, at + 2));
         m.Line();
         m.Colors(GroupColors.Key(group ?? ""), color => { GroupColors.Set(group!, color); SaveLook(); });
         m.Line();
         m.Icons(GroupIcons.Of(group), group!, icon => { GroupIcons.Set(group!, icon); SaveLook(); });
         m.Line();
-        m.Add("Usuń grupę", "\uE74D", DeleteGroup_Click, true);
+        m.Add(T("Usuń grupę"), "\uE74D", DeleteGroup_Click, true);
     }
 
     void SaveLook() { ShowLook(); LookChanged?.Invoke(); }
@@ -435,7 +436,7 @@ public partial class StockView : UserControl
     void SaveSettings()
     {
         try { storage.SaveSettings(settings); }
-        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Say("Nie udało się zapisać ustawień: " + x.Message); }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Say(T("Nie udało się zapisać ustawień: ") + x.Message); }
     }
 
     void Rename_Click(object s, RoutedEventArgs e)
@@ -465,15 +466,15 @@ public partial class StockView : UserControl
     public void Export()
     {
         if (findTimer.IsEnabled) Refresh();
-        if (List.Items.Count == 0) { Say("Lista jest pusta, nie ma czego eksportować"); return; }
-        var d = new Microsoft.Win32.SaveFileDialog { Title = "Eksport do Excela", Filter = "Tabela CSV (Excel)|*.csv", FileName = $"towar-{DateTime.Today:yyyy-MM-dd}.csv" };
+        if (List.Items.Count == 0) { Say(T("Lista jest pusta, nie ma czego eksportować")); return; }
+        var d = new Microsoft.Win32.SaveFileDialog { Title = T("Eksport do Excela"), Filter = T("Tabela CSV (Excel)|*.csv"), FileName = F($"towar-{DateTime.Today:yyyy-MM-dd}.csv") };
         if (d.ShowDialog(Window.GetWindow(this)) != true) return;
         try
         {
             File.WriteAllText(d.FileName, Ledger.Csv(List.Items.Cast<Purchase>()), new UTF8Encoding(true));
-            Say($"Zapisano przedmioty: {List.Items.Count}. Plik: {Path.GetFileName(d.FileName)}");
+            Say(F($"Zapisano przedmioty: {List.Items.Count}. Plik: {Path.GetFileName(d.FileName)}"));
         }
-        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Say("Nie udało się zapisać: " + x.Message); }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Say(T("Nie udało się zapisać: ") + x.Message); }
     }
 
     void Say(string text) => Said?.Invoke(text);
@@ -482,10 +483,18 @@ public partial class StockView : UserControl
 
     void NewDraft(string groupName)
     {
+        var p = new Purchase { Group = groupName, Currency = settings.MarketInfo.Currency, Extra = settings.DefaultExtraCost };
+        UseDraft(p, new Listing { Currency = p.Currency });
+    }
+
+    /// <summary>Przedmiot, który jest właśnie wpisywany.</summary>
+    public (Purchase Item, Listing Card) Draft => (draft, draftCard);
+
+    public void UseDraft(Purchase item, Listing card)
+    {
         var old = draftCard;
-        (fallback, pickedByHand) = (groupName, false);
-        draft = new Purchase { Group = groupName, Currency = settings.MarketInfo.Currency, Extra = settings.DefaultExtraCost };
-        draftCard = new Listing { Currency = draft.Currency };
+        (fallback, pickedByHand) = (item.Group, false);
+        (draft, draftCard) = (item, card);
         draftCard.Photos.CollectionChanged += (_, _) => ShowSplit();
         Quick.DataContext = draft;
         QuickStrip.DataContext = draftCard;
@@ -515,7 +524,7 @@ public partial class StockView : UserControl
 
     void AddDraft()
     {
-        if (draftCard.Photos.Count == 0 && draft.Name.Trim().Length == 0 && draft.Cost.Trim().Length == 0) { Say(Photos.Busy ? "Zdjęcia jeszcze się wczytują" : "Dodaj zdjęcie, nazwę albo koszt"); return; }
+        if (draftCard.Photos.Count == 0 && draft.Name.Trim().Length == 0 && draft.Cost.Trim().Length == 0) { Say(Photos.Busy ? T("Zdjęcia jeszcze się wczytują") : T("Dodaj zdjęcie, nazwę albo koszt")); return; }
         if (!CostFits()) return;
         var p = draft;
         p.Created = DateTime.Now;
@@ -524,14 +533,14 @@ public partial class StockView : UserControl
         draftCard.Created = p.Created;
         Add(p, draftCard);
         NewDraft(pickedByHand ? p.Group : group ?? "");
-        Say($"Dodano: {p.LinkLabel}" + (p.TotalCost is null ? ". Uzupełnij koszt na liście." : ""));
+        Say(F($"Dodano: {p.LinkLabel}") + (p.TotalCost is null ? T(". Uzupełnij koszt na liście.") : ""));
         QuickName.Focus();
     }
 
     bool CostFits()
     {
         if (draft.Cost.Trim().Length == 0 || Amount.Parse(draft.Cost) is not null) return true;
-        Say("Koszt musi być liczbą, np. 25 albo 12,50");
+        Say(T("Koszt musi być liczbą, np. 25 albo 12,50"));
         QuickCost.Focus();
         return false;
     }
@@ -539,7 +548,7 @@ public partial class StockView : UserControl
     /// <summary>Paczka różnych rzeczy: z każdego zdjęcia powstaje osobny zakup.</summary>
     void Split_Click(object s, RoutedEventArgs e)
     {
-        if (Photos.Busy) { Say("Zdjęcia jeszcze się wczytują"); return; }
+        if (Photos.Busy) { Say(T("Zdjęcia jeszcze się wczytują")); return; }
         if (!CostFits()) return;
         var (from, card, count) = (draft, draftCard, draftCard.Photos.Count);
         try
@@ -555,10 +564,10 @@ public partial class StockView : UserControl
                 Add(p, l);
             }
         }
-        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Say("Nie udało się przenieść zdjęcia: " + x.Message); return; }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Say(T("Nie udało się przenieść zdjęcia: ") + x.Message); return; }
         DropDraft();
         NewDraft(pickedByHand ? from.Group : group ?? "");
-        Say($"Dodano przedmioty: {count}." + (from.TotalCost is null ? " Wpisz koszty na liście." : ""));
+        Say(F($"Dodano przedmioty: {count}.") + (from.TotalCost is null ? T(" Wpisz koszty na liście.") : ""));
     }
 
     /// <summary>Dodaje zakup i pilnuje, żeby był od razu widoczny na liście.</summary>
@@ -585,13 +594,13 @@ public partial class StockView : UserControl
 
     async Task Load(string[] files, Listing card)
     {
-        if (files.Length > 1) Say($"Wczytuję zdjęcia: {files.Length}");
+        if (files.Length > 1) Say(F($"Wczytuję zdjęcia: {files.Length}"));
         var (added, errors) = await Photos.ImportAll(files, storage.PhotosOf(card));
         // Przedmiot można dodać, zanim zdjęcia się wczytają. Trafią wtedy na jego kartę.
         if (card != draftCard && !items.Any(p => p.Card == card)) { storage.Drop(card); return; }
         foreach (var f in added) if (File.Exists(storage.PhotoPath(card, f))) card.Photos.Add(f);
         if (errors.Count > 0) Say(errors[0]);
-        else if (files.Length > 1) Say($"Dodano zdjęcia: {added.Count}");
+        else if (files.Length > 1) Say(F($"Dodano zdjęcia: {added.Count}"));
     }
 
     public void AddImage(BitmapSource image)
@@ -605,7 +614,7 @@ public partial class StockView : UserControl
         var f = (string)((FrameworkElement)s).DataContext;
         draftCard.Photos.Remove(f);
         try { storage.TrashPhoto(draftCard, f); } catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
-        Done?.Invoke("Usunięto zdjęcie");
+        Done?.Invoke(T("Usunięto zdjęcie"));
     }
 
     public void ResetDraft() { DropDraft(); NewDraft(draft.Group); }

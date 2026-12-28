@@ -40,7 +40,7 @@ public class Dialog : Window
             row.Children.Add(o);
         }
         var b = new Button { Content = ok, MinWidth = 76, IsDefault = !withInput || line is not null, IsCancel = cancel is null, Style = (Style)Res("Primary") };
-        if (ok.StartsWith("Usuń")) { b.Background = (Brush)Res("DangerSoft"); b.Foreground = b.BorderBrush = (Brush)Res("Danger"); b.Tag = Res("Hover"); }
+        if (ok.StartsWith(T("Usuń"))) { b.Background = (Brush)Res("DangerSoft"); b.Foreground = b.BorderBrush = (Brush)Res("Danger"); b.Tag = Res("Hover"); }
         b.Click += (_, _) => DialogResult = true;
         row.Children.Add(b);
         p.Children.Add(row);
@@ -106,14 +106,14 @@ public class Dialog : Window
     /// <summary>Wybór z dwóch działań: true to pierwsze, false drugie, null to rezygnacja.</summary>
     public static bool? Choose(Window owner, string title, string text, string first, string second)
     {
-        var d = new Dialog(owner, title, text, first, "Anuluj", false, null, second);
+        var d = new Dialog(owner, title, text, first, T("Anuluj"), false, null, second);
         return d.ShowDialog() == true ? !d.pickedOther : null;
     }
 
     /// <param name="line">Tekst początkowy jednej linijki. Bez niego okno ma duże pole na dłuższy tekst.</param>
     public static string? Ask(Window owner, string title, string text, string ok, string? line = null)
     {
-        var d = new Dialog(owner, title, text, ok, "Anuluj", true, line);
+        var d = new Dialog(owner, title, text, ok, T("Anuluj"), true, line);
         return d.ShowDialog() == true ? d.input!.Text : null;
     }
 }

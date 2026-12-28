@@ -225,25 +225,27 @@ public class History(IList<Purchase> purchases, IList<Listing> listings, AppSett
     static string Describe(Step s)
     {
         if (s.Places.Count > 0)
-            return (s.Places[0].Added ? "dodanie" : "usunięcie") + (s.Places.Count > 1 ? $" przedmiotów: {s.Places.Count}" : " przedmiotu" + Named(s.Places[0].Item.DisplayName));
+            return s.Places.Count > 1 ? s.Places[0].Added ? F($"dodanie przedmiotów: {s.Places.Count}") : F($"usunięcie przedmiotów: {s.Places.Count}")
+                : (s.Places[0].Added ? T("dodanie przedmiotu") : T("usunięcie przedmiotu")) + Named(s.Places[0].Item.DisplayName);
         if (s is { Before: { } a, After: { } b })
-            return b.Groups.Length > a.Groups.Length ? "nowa grupa" : b.Groups.Length < a.Groups.Length ? "usunięcie grupy"
-                : a.Groups.Except(b.Groups).Any() ? "edycja grupy" : !a.Order.SequenceEqual(b.Order) ? "kolejność grup" : "wygląd grupy";
+            return b.Groups.Length > a.Groups.Length ? T("nowa grupa") : b.Groups.Length < a.Groups.Length ? T("usunięcie grupy")
+                : a.Groups.Except(b.Groups).Any() ? T("edycja grupy") : !a.Order.SequenceEqual(b.Order) ? T("kolejność grup") : T("wygląd grupy");
         var owners = s.Changes.Select(c => c.On is Listing l ? l.Owner?.DisplayName : ((Purchase)c.On).DisplayName).Distinct().ToList();
         var things = s.Changes.Select(c => c.On is Listing l ? l.Owner ?? c.On : c.On).Distinct().Count();
         var names = s.Changes.Select(c => c.Field.Name).ToHashSet();
         string text;
-        if (names.Contains("Valuation") || names.IsSupersetOf(["Title", "Description"])) text = "wygenerowane ogłoszenie";
-        else if (s.Changes.Find(c => c.Field.Name == "Photos") is { } p && p.Before is string[] x && p.After is string[] y) text = y.Length > x.Length ? "dodanie zdjęć" : y.Length < x.Length ? "usunięcie zdjęcia" : "kolejność zdjęć";
-        else if (names.Contains("Status")) text = "zmiana statusu";
-        else text = "zmiana pola " + (s.Changes[0].Field.Name switch
-        {
-            "Group" => "Grupa", "Name" => "Nazwa", "Cost" => "Koszt", "Extra" => "Inne koszty", "SoldPrice" => "Sprzedane za", "Bought" => "Data zakupu", "Sold" => "Data sprzedaży",
-            "Source" => "Gdzie kupione", "Note" => "Notatka", "Title" => "Tytuł", "Description" => "Opis", "Hashtags" => "Hashtagi", "Price" => "Cena", "Category" => "Kategoria", "Brand" => "Marka",
-            "Size" => "Rozmiar", "Condition" => "Stan", "Colors" => "Kolory", "Material" => "Materiał", "Package" => "Paczka", "Missing" or "PhotoTips" => "Do uzupełnienia", _ => "Co wiesz o przedmiocie",
-        });
-        return text + (things > 1 ? $", przedmiotów: {things}" : owners.Count == 1 && owners[0] is { } name ? Named(name) : "");
+        if (names.Contains("Valuation") || names.IsSupersetOf(["Title", "Description"])) text = T("wygenerowane ogłoszenie");
+        else if (s.Changes.Find(c => c.Field.Name == "Photos") is { } p && p.Before is string[] x && p.After is string[] y) text = y.Length > x.Length ? T("dodanie zdjęć") : y.Length < x.Length ? T("usunięcie zdjęcia") : T("kolejność zdjęć");
+        else if (names.Contains("Status")) text = T("zmiana statusu");
+        else text = F($"zmiana pola {Field(s.Changes[0].Field.Name)}");        return text + (things > 1 ? F($", przedmiotów: {things}") : owners.Count == 1 && owners[0] is { } name ? Named(name) : "");
     }
+
+    static string Field(string name) => name switch
+    {
+        "Group" => T("Grupa"), "Name" => T("Nazwa"), "Cost" => T("Koszt"), "Extra" => T("Inne koszty"), "SoldPrice" => T("Sprzedane za"), "Bought" => T("Data zakupu"), "Sold" => T("Data sprzedaży"),
+        "Source" => T("Gdzie kupione"), "Note" => T("Notatka"), "Title" => T("Tytuł"), "Description" => T("Opis"), "Hashtags" => T("Hashtagi"), "Price" => T("Cena"), "Category" => T("Kategoria"), "Brand" => T("Marka"),
+        "Size" => T("Rozmiar"), "Condition" => T("Stan"), "Colors" => T("Kolory"), "Material" => T("Materiał"), "Package" => T("Paczka"), "Missing" or "PhotoTips" => T("Do uzupełnienia"), _ => T("Co wiesz o przedmiocie"),
+    };
 
     static string Named(string name) => $" ({(name.Length > 32 ? name[..31].TrimEnd() + "…" : name)})";
 }

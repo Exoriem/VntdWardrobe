@@ -22,10 +22,11 @@ public class EmptyToNull : IValueConverter
 /// <summary>Data jako tekst. Błędny wpis nie zmienia danych, pole dostaje czerwoną ramkę.</summary>
 public class DateText : IValueConverter
 {
-    static readonly CultureInfo Pl = CultureInfo.GetCultureInfo("pl-PL");
-    public object Convert(object? v, Type t, object p, CultureInfo c) => v is DateTime d ? d.ToString("dd.MM.yyyy", Pl) : "";
+    // Angielska data ma nazwę miesiąca, bo 3/4 w jednych krajach to kwiecień, a w innych marzec.
+    static string[] Formats => Lang.English ? ["d MMM yyyy", "d MMM yy", "d MMM", "d MMMM yyyy", "d MMMM", "d/M/yyyy", "d/M/yy", "d/M", "d.M.yyyy", "d.M.yy", "d.M", "yyyy-M-d"] : ["d.M.yyyy", "d.M.yy", "d.M", "yyyy-M-d"];
+    public object Convert(object? v, Type t, object p, CultureInfo c) => v is DateTime d ? d.ToString(Lang.English ? "d MMM yyyy" : "dd.MM.yyyy", Lang.Culture) : "";
     public object ConvertBack(object? v, Type t, object p, CultureInfo c) =>
-        DateTime.TryParseExact((v as string ?? "").Trim(), ["d.M.yyyy", "d.M.yy", "d.M", "yyyy-M-d"], Pl, DateTimeStyles.None, out var d) ? d : DependencyProperty.UnsetValue;
+        DateTime.TryParseExact((v as string ?? "").Trim(), Formats, Lang.Culture, DateTimeStyles.None, out var d) ? d : DependencyProperty.UnsetValue;
 }
 
 /// <summary>Czy to pierwsze, czyli główne zdjęcie ogłoszenia.</summary>
@@ -47,6 +48,8 @@ public class ShortTip : IValueConverter
         // Nagłówek mówi już, że chodzi o zdjęcia.
         var photo = System.Text.RegularExpressions.Regex.Match(t, @"^(Zrobić|Zrób|Dodać|Dodaj|Dorobić|Dorób|Wykonać|Wykonaj)\s+(osobne\s+|wyraźne\s+|dokładne\s+)?zdjęci[ea]\s+(?=\S)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         if (photo.Length > 0) t = "Zdjęcie " + t[photo.Length..];
+        photo = System.Text.RegularExpressions.Regex.Match(t, @"^(Take|Add|Make|Include|Upload)\s+((an?|one|another|separate|clear|close-up|extra|more)\s+)*(photos?|pictures?)\s+(of\s+)?(?=\S)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (photo.Length > 0) t = "Photo of " + t[photo.Length..];
         if (t.Length == 0) t = text.Trim();
         if (t.Length <= 44) return t;
         var cut = t.LastIndexOf(' ', 43);

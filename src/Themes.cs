@@ -29,7 +29,8 @@ public record Theme(string Name, bool IsLight, string Bg, string Side, string Pa
     public Brush PanelBrush => Brush(Line);
     public Brush AccentBrush => Brush(Accent);
     public Brush TextBrush => Brush(Text);
-    public override string ToString() => Name;
+    public string Label => T(Name);
+    public override string ToString() => Label;
 
     /// <summary>Kolory grup w kolejności nazw z GroupColors.</summary>
     static readonly (string Dark, string Light)[] Groups =

@@ -18,37 +18,37 @@
     <!-- Pasek okna -->
     <DockPanel DockPanel.Dock="Top" Height="44" Background="{DynamicResource Side}">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-        <Button x:Name="CloudButton" Style="{StaticResource Caption}" Width="40" FontSize="15" Visibility="Collapsed" Click="CloudButton_Click" Content="&#xE753;" AutomationProperties.Name="Kopia w chmurze"/>
-        <Button x:Name="PinButton" Style="{StaticResource Caption}" Width="40" FontSize="14" Click="Pin_Click" AutomationProperties.Name="Zawsze na wierzchu"/>
+        <Button x:Name="CloudButton" Style="{StaticResource Caption}" Width="40" FontSize="15" Visibility="Collapsed" Click="CloudButton_Click" Content="&#xE753;" AutomationProperties.Name="{l:T 'Kopia w chmurze'}"/>
+        <Button x:Name="PinButton" Style="{StaticResource Caption}" Width="40" FontSize="14" Click="Pin_Click" AutomationProperties.Name="{l:T 'Zawsze na wierzchu'}"/>
         <Border Width="1" Height="16" Margin="6,0" Background="{DynamicResource Line}"/>
-        <Button Style="{StaticResource Caption}" Click="Minimize_Click" Content="&#xE921;" AutomationProperties.Name="Minimalizuj"/>
-        <Button x:Name="MaxButton" Style="{StaticResource Caption}" Click="Maximize_Click" Content="&#xE922;" AutomationProperties.Name="Maksymalizuj"/>
-        <Button Style="{StaticResource Caption}" Tag="#C42B1C" Click="MenuExit_Click" Content="&#xE8BB;" AutomationProperties.Name="Zamknij okno"/>
+        <Button Style="{StaticResource Caption}" Click="Minimize_Click" Content="&#xE921;" AutomationProperties.Name="{l:T 'Minimalizuj'}"/>
+        <Button x:Name="MaxButton" Style="{StaticResource Caption}" Click="Maximize_Click" Content="&#xE922;" AutomationProperties.Name="{l:T 'Maksymalizuj'}"/>
+        <Button Style="{StaticResource Caption}" Tag="#C42B1C" Click="MenuExit_Click" Content="&#xE8BB;" AutomationProperties.Name="{l:T 'Zamknij okno'}"/>
       </StackPanel>
       <Image x:Name="Logo" Width="22" Height="22" Margin="20,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
       <TextBlock Text="Vntd Wardrobe" FontFamily="{StaticResource Display}" FontWeight="SemiBold" FontSize="14.5" VerticalAlignment="Center" Margin="0,0,20,0"/>
-      <Menu VerticalAlignment="Center" HorizontalAlignment="Left" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Menu główne">
-        <MenuItem Header="_Plik">
-          <MenuItem Header="_Nowy przedmiot" Tag="&#xE710;" InputGestureText="Ctrl+N" Click="MenuNewItem_Click"/>
+      <Menu VerticalAlignment="Center" HorizontalAlignment="Left" WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="{l:T 'Menu główne'}">
+        <MenuItem Header="{l:T '_Plik'}">
+          <MenuItem Header="{l:T '_Nowy przedmiot'}" Tag="&#xE710;" InputGestureText="Ctrl+N" Click="MenuNewItem_Click"/>
           <Separator/>
-          <MenuItem Header="Zapi_sz do pliku…" Tag="&#xE74E;" InputGestureText="Ctrl+S" Click="SaveFile_Click" ToolTip="Cały towar z ogłoszeniami i zdjęciami w jednym pliku"/>
-          <MenuItem Header="_Wczytaj z pliku…" Tag="&#xE8E5;" InputGestureText="Ctrl+O" Click="LoadFile_Click"/>
-          <MenuItem Header="Kopia w _chmurze…" Tag="&#xE753;" Click="CloudButton_Click" ToolTip="Automatyczna kopia na Dysku Google, OneDrive albo Dropboxie"/>
-          <MenuItem Header="_Eksport towaru do Excela…" Tag="&#xE80A;" Click="MenuExport_Click" ToolTip="Zapisuje przedmioty widoczne na liście"/>
+          <MenuItem Header="{l:T 'Zapi_sz do pliku…'}" Tag="&#xE74E;" InputGestureText="Ctrl+S" Click="SaveFile_Click" ToolTip="{l:T 'Cały towar z ogłoszeniami i zdjęciami w jednym pliku'}"/>
+          <MenuItem Header="{l:T '_Wczytaj z pliku…'}" Tag="&#xE8E5;" InputGestureText="Ctrl+O" Click="LoadFile_Click"/>
+          <MenuItem Header="{l:T 'Kopia w _chmurze…'}" Tag="&#xE753;" Click="CloudButton_Click" ToolTip="{l:T 'Automatyczna kopia na Dysku Google, OneDrive albo Dropboxie'}"/>
+          <MenuItem Header="{l:T '_Eksport towaru do Excela…'}" Tag="&#xE80A;" Click="MenuExport_Click" ToolTip="{l:T 'Zapisuje przedmioty widoczne na liście'}"/>
           <Separator/>
-          <MenuItem Header="_Otwórz folder z danymi" Tag="&#xE838;" Click="MenuData_Click"/>
+          <MenuItem Header="{l:T '_Otwórz folder z danymi'}" Tag="&#xE838;" Click="MenuData_Click"/>
           <Separator/>
-          <MenuItem Header="Za_kończ" Tag="&#xE7E8;" InputGestureText="Alt+F4" Click="MenuExit_Click"/>
+          <MenuItem Header="{l:T 'Za_kończ'}" Tag="&#xE7E8;" InputGestureText="Alt+F4" Click="MenuExit_Click"/>
         </MenuItem>
-        <MenuItem Header="_Edycja" SubmenuOpened="MenuEdit_Opened">
-          <MenuItem x:Name="UndoItem" Header="_Cofnij" Tag="&#xE7A7;" InputGestureText="Ctrl+Z" Click="MenuUndo_Click"/>
-          <MenuItem x:Name="RedoItem" Header="_Przywróć" Tag="&#xE7A6;" InputGestureText="Ctrl+Y" Click="MenuRedo_Click"/>
+        <MenuItem Header="{l:T '_Edycja'}" SubmenuOpened="MenuEdit_Opened">
+          <MenuItem x:Name="UndoItem" Header="{l:T '_Cofnij'}" Tag="&#xE7A7;" InputGestureText="Ctrl+Z" Click="MenuUndo_Click"/>
+          <MenuItem x:Name="RedoItem" Header="{l:T '_Przywróć'}" Tag="&#xE7A6;" InputGestureText="Ctrl+Y" Click="MenuRedo_Click"/>
         </MenuItem>
-        <MenuItem Header="_Ustawienia" Click="Settings_Click"/>
-        <MenuItem Header="Pomo_c">
-          <MenuItem Header="_Skróty klawiszowe" Tag="&#xE765;" InputGestureText="F1" Click="MenuKeys_Click"/>
+        <MenuItem Header="{l:T '_Ustawienia'}" Click="Settings_Click"/>
+        <MenuItem Header="{l:T 'Pomo_c'}">
+          <MenuItem Header="{l:T '_Skróty klawiszowe'}" Tag="&#xE765;" InputGestureText="F1" Click="MenuKeys_Click"/>
           <Separator/>
-          <MenuItem Header="_O programie" Tag="&#xE946;" Click="MenuAbout_Click"/>
+          <MenuItem Header="{l:T '_O programie'}" Tag="&#xE946;" Click="MenuAbout_Click"/>
         </MenuItem>
       </Menu>
     </DockPanel>
@@ -57,11 +57,11 @@
     <DockPanel DockPanel.Dock="Left" Width="284">
         <DockPanel>
           <DockPanel DockPanel.Dock="Top" Margin="24,14,14,12">
-            <Button x:Name="NewGroupButton" DockPanel.Dock="Right" Padding="10,6" ToolTip="Dodaj nową grupę" AutomationProperties.Name="Nowa grupa"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" FontSize="11" Text="&#xE710;" Margin="0,0,7,0"/><TextBlock Text="Nowa"/></StackPanel></Button>
-            <TextBlock Text="Grupy" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+            <Button x:Name="NewGroupButton" DockPanel.Dock="Right" Padding="10,6" ToolTip="{l:T 'Dodaj nową grupę'}" AutomationProperties.Name="{l:T 'Nowa grupa'}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" FontSize="11" Text="&#xE710;" Margin="0,0,7,0"/><TextBlock Text="{l:T 'Nowa'}"/></StackPanel></Button>
+            <TextBlock Text="{l:T 'Grupy'}" Style="{StaticResource H2}" VerticalAlignment="Center"/>
           </DockPanel>
-          <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Note}" Margin="24,10,20,20" Text="Przeciągnij przedmiot na grupę, żeby go przenieść. Kilka naraz zaznaczysz z Ctrl albo Shift. Grupy też ułożysz przeciąganiem, a wygląd zmienisz prawym przyciskiem."/>
-          <ListBox x:Name="Groups" ScrollViewer.CanContentScroll="False" Background="Transparent" BorderThickness="0" Padding="14,0,4,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Grupy">
+          <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Note}" Margin="24,10,20,20" Text="{l:T 'Przeciągnij przedmiot na grupę, żeby go przenieść. Kilka naraz zaznaczysz z Ctrl albo Shift. Grupy też ułożysz przeciąganiem, a wygląd zmienisz prawym przyciskiem.'}"/>
+          <ListBox x:Name="Groups" ScrollViewer.CanContentScroll="False" Background="Transparent" BorderThickness="0" Padding="14,0,4,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{l:T 'Grupy'}">
             <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource TintedRow}"><Setter Property="l:Paint.Soft" Value="{Binding Color}"/><Setter Property="ToolTip" Value="{Binding Hint}"/></Style></ListBox.ItemContainerStyle>
             <ListBox.ItemTemplate><DataTemplate><DockPanel>
               <Border Width="38" Height="38" CornerRadius="9" Margin="0,0,11,0" l:Paint.Solid="{Binding Color}"><Grid><Path Data="{Binding Shape}" Width="24" Height="24" Stroke="{DynamicResource Bg}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/><TextBlock x:Name="letter" Text="{Binding Letter}" Foreground="{DynamicResource Bg}" FontFamily="{StaticResource Display}" FontWeight="Bold" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid></Border>
@@ -97,12 +97,12 @@
         </DockPanel.Resources>
         <DockPanel DockPanel.Dock="Top" Margin="32,14,32,12">
           <StackPanel x:Name="CardBack" DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
-            <Button Click="Back_Click" Padding="13,9" ToolTip="Wróć do listy (Esc)" AutomationProperties.Name="Wróć do towaru"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE72B;" Margin="0,0,9,0"/><TextBlock Text="Towar"/></StackPanel></Button>
+            <Button Click="Back_Click" Padding="13,9" ToolTip="{l:T 'Wróć do listy (Esc)'}" AutomationProperties.Name="{l:T 'Wróć do towaru'}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE72B;" Margin="0,0,9,0"/><TextBlock Text="{l:T 'Towar'}"/></StackPanel></Button>
           </StackPanel>
           <StackPanel x:Name="CardSteps" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
             <TextBlock x:Name="CardPlace" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-            <Button x:Name="PrevButton" Width="38" Height="38" Padding="0" Click="Prev_Click" ToolTip="Poprzedni przedmiot" AutomationProperties.Name="Poprzedni przedmiot"><TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE76B;"/></Button>
-            <Button x:Name="NextButton" Width="38" Height="38" Padding="0" Margin="6,0,0,0" Click="Next_Click" ToolTip="Następny przedmiot" AutomationProperties.Name="Następny przedmiot"><TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE76C;"/></Button>
+            <Button x:Name="PrevButton" Width="38" Height="38" Padding="0" Click="Prev_Click" ToolTip="{l:T 'Poprzedni przedmiot'}" AutomationProperties.Name="{l:T 'Poprzedni przedmiot'}"><TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE76B;"/></Button>
+            <Button x:Name="NextButton" Width="38" Height="38" Padding="0" Margin="6,0,0,0" Click="Next_Click" ToolTip="{l:T 'Następny przedmiot'}" AutomationProperties.Name="{l:T 'Następny przedmiot'}"><TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE76C;"/></Button>
           </StackPanel>
           <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
             <l:InlineName x:Name="CardName" Text="{Binding DisplayName}" TextElement.FontSize="21" TextElement.FontWeight="SemiBold" TextElement.FontFamily="{StaticResource Display}"/>
@@ -115,18 +115,18 @@
         <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Edge}" BorderThickness="0,1,0,0" Padding="32,10">
           <DockPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-              <Button Click="Folder_Click" ToolTip="Zdjęcia ponumerowane w kolejności z ogłoszenia" AutomationProperties.Name="Folder ze zdjęciami"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8B9;" Margin="0,0,9,0"/><TextBlock Text="Zdjęcia"/></StackPanel></Button>
-              <Button Click="CopyAll_Click" Margin="8,0,0,0" AutomationProperties.Name="Kopiuj całość"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8C8;" Margin="0,0,9,0"/><TextBlock Text="Kopiuj całość"/></StackPanel></Button>
-              <Button Style="{StaticResource Primary}" Click="Publish_Click" Padding="18,8" Margin="8,0,0,0" AutomationProperties.Name="Wystaw na Vinted"><StackPanel Orientation="Horizontal"><TextBlock Text="Wystaw na Vinted" Foreground="{DynamicResource AccentInk}"/><TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE8A7;" Margin="10,0,0,0"/></StackPanel></Button>
+              <Button Click="Folder_Click" ToolTip="{l:T 'Zdjęcia ponumerowane w kolejności z ogłoszenia'}" AutomationProperties.Name="{l:T 'Folder ze zdjęciami'}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8B9;" Margin="0,0,9,0"/><TextBlock Text="{l:T 'Zdjęcia'}"/></StackPanel></Button>
+              <Button Click="CopyAll_Click" Margin="8,0,0,0" AutomationProperties.Name="{l:T 'Kopiuj całość'}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8C8;" Margin="0,0,9,0"/><TextBlock Text="{l:T 'Kopiuj całość'}"/></StackPanel></Button>
+              <Button Style="{StaticResource Primary}" Click="Publish_Click" Padding="18,8" Margin="8,0,0,0" AutomationProperties.Name="{l:T 'Wystaw na Vinted'}"><StackPanel Orientation="Horizontal"><TextBlock Text="{l:T 'Wystaw na Vinted'}" Foreground="{DynamicResource AccentInk}"/><TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE8A7;" Margin="10,0,0,0"/></StackPanel></Button>
             </StackPanel>
-            <ListBox x:Name="StockStatus" DockPanel.Dock="Left" Style="{StaticResource Chips}" Margin="0,0,0,-5" VerticalAlignment="Center" ItemsSource="{x:Static l:Chip.PurchaseStatuses}" SelectedValuePath="Name" SelectedValue="{Binding Status}" ToolTip="Kliknij, aby zmienić status" AutomationProperties.Name="Status zakupu"/>
-            <Button HorizontalAlignment="Left" Style="{StaticResource Ghost}" Foreground="{DynamicResource Danger}" Click="Delete_Click" Padding="10,9" Margin="4,0,0,0" ToolTip="Usuń" AutomationProperties.Name="Usuń"><TextBlock Style="{StaticResource Icon}" FontSize="15" Text="&#xE74D;"/></Button>
+            <ListBox x:Name="StockStatus" DockPanel.Dock="Left" Style="{StaticResource Chips}" Margin="0,0,0,-5" VerticalAlignment="Center" ItemsSource="{x:Static l:Chip.PurchaseStatuses}" SelectedValuePath="Name" SelectedValue="{Binding Status}" ToolTip="{l:T 'Kliknij, aby zmienić status'}" AutomationProperties.Name="{l:T 'Status zakupu'}"/>
+            <Button HorizontalAlignment="Left" Style="{StaticResource Ghost}" Foreground="{DynamicResource Danger}" Click="Delete_Click" Padding="10,9" Margin="4,0,0,0" ToolTip="{l:T 'Usuń'}" AutomationProperties.Name="{l:T 'Usuń'}"><TextBlock Style="{StaticResource Icon}" FontSize="15" Text="&#xE74D;"/></Button>
           </DockPanel>
         </Border>
         <Border x:Name="Notice" DockPanel.Dock="Top" Visibility="Collapsed" CornerRadius="10" Padding="16,9,8,9" Margin="32,0,32,12">
           <DockPanel>
-            <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Click="NoticeClose_Click" ToolTip="Ukryj" AutomationProperties.Name="Ukryj komunikat"><TextBlock Style="{StaticResource Icon}" FontSize="11" Text="&#xE711;"/></Button>
-            <Button x:Name="NoticeSettings" DockPanel.Dock="Right" Margin="12,0,4,0" Padding="12,5" VerticalAlignment="Center" Click="Settings_Click">Otwórz Ustawienia</Button>
+            <Button DockPanel.Dock="Right" Style="{StaticResource Ghost}" Click="NoticeClose_Click" ToolTip="{l:T 'Ukryj'}" AutomationProperties.Name="{l:T 'Ukryj komunikat'}"><TextBlock Style="{StaticResource Icon}" FontSize="11" Text="&#xE711;"/></Button>
+            <Button x:Name="NoticeSettings" DockPanel.Dock="Right" Margin="12,0,4,0" Padding="12,5" VerticalAlignment="Center" Click="Settings_Click" Content="{l:T 'Otwórz Ustawienia'}"/>
             <TextBlock x:Name="NoticeText" TextWrapping="Wrap" LineHeight="20" VerticalAlignment="Center"/>
           </DockPanel>
         </Border>
@@ -138,30 +138,30 @@
           <!-- Zdjęcia i generowanie. Duże zdjęcie bierze tyle miejsca, ile zostanie. -->
           <DockPanel>
             <StackPanel DockPanel.Dock="Bottom">
-              <TextBlock Style="{StaticResource Cap}" Text="Co wiesz o tym przedmiocie?" Margin="0,10,0,3"/>
-              <TextBox Style="{StaticResource Lines}" Height="58" Text="{Binding Hints, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Co wiesz o tym przedmiocie"
-                       ToolTip="Opcjonalnie. AI użyje tego w ogłoszeniu." Tag="Np. rozmiar, wymiary, wady, czy oryginalne"/>
-              <Button x:Name="GenerateButton" Style="{StaticResource Primary}" Padding="10,10" Margin="0,10,0,0" Click="Generate_Click">Wygeneruj ogłoszenie i cenę</Button>
+              <TextBlock Style="{StaticResource Cap}" Text="{l:T 'Co wiesz o tym przedmiocie?'}" Margin="0,10,0,3"/>
+              <TextBox Style="{StaticResource Lines}" Height="58" Text="{Binding Hints, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{l:T 'Co wiesz o tym przedmiocie'}"
+                       ToolTip="{l:T 'Opcjonalnie. AI użyje tego w ogłoszeniu.'}" Tag="{l:T 'Np. rozmiar, wymiary, wady, czy oryginalne'}"/>
+              <Button x:Name="GenerateButton" Style="{StaticResource Primary}" Padding="10,10" Margin="0,10,0,0" Click="Generate_Click" Content="{l:T 'Wygeneruj ogłoszenie i cenę'}"/>
               <StackPanel x:Name="Progress" Visibility="Collapsed" Margin="0,8,0,0">
                 <ProgressBar IsIndeterminate="True"/>
                 <TextBlock x:Name="ProgressText" Style="{StaticResource Note}" Margin="0,5,0,0"/>
               </StackPanel>
-              <Button x:Name="ManualButton" Style="{StaticResource Ghost}" FontSize="12.5" Padding="8,4" Margin="0,3,0,0" Click="Manual_Click" ToolTip="Program kopiuje gotową instrukcję, a Ty wklejasz ją do Gemini lub ChatGPT w przeglądarce">Bez klucza: przez czat</Button>
+              <Button x:Name="ManualButton" Style="{StaticResource Ghost}" FontSize="12.5" Padding="8,4" Margin="0,3,0,0" Click="Manual_Click" ToolTip="{l:T 'Program kopiuje gotową instrukcję, a Ty wklejasz ją do Gemini lub ChatGPT w przeglądarce'}" Content="{l:T 'Bez klucza: przez czat'}"/>
             </StackPanel>
             <ScrollViewer x:Name="PhotoScroll" DockPanel.Dock="Bottom" MaxHeight="138" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" Visibility="{Binding Photos.Count, Converter={StaticResource Has}}">
               <ItemsControl x:Name="PhotoList" ItemsSource="{Binding Photos}">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" Margin="0,0,-6,-6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate><DataTemplate>
                   <Grid x:Name="tile" Height="64" Margin="0,0,6,6" Background="Transparent" MouseMove="Tile_MouseMove" Cursor="Hand"
-                        ToolTip="Kliknij, aby zobaczyć. Przeciągnij, aby zmienić kolejność." MouseLeftButtonDown="Tile_MouseDown">
+                        ToolTip="{l:T 'Kliknij, aby zobaczyć. Przeciągnij, aby zmienić kolejność.'}" MouseLeftButtonDown="Tile_MouseDown">
                     <l:Cover Id="{Binding DataContext.Id, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Photo="{Binding}"/>
                     <Border Background="{DynamicResource Accent}" CornerRadius="4" Padding="4,0,4,1" Margin="3" HorizontalAlignment="Left" VerticalAlignment="Bottom">
                       <Border.Visibility><MultiBinding Converter="{StaticResource IsMain}"><Binding/><Binding Path="DataContext.Photos[0]" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/></MultiBinding></Border.Visibility>
-                      <TextBlock Text="Główne" FontSize="10.5" Foreground="{DynamicResource AccentInk}"/>
+                      <TextBlock Text="{l:T 'Główne'}" FontSize="10.5" Foreground="{DynamicResource AccentInk}"/>
                     </Border>
                     <StackPanel x:Name="tools" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="2" Opacity="0">
-                      <Button Style="{StaticResource Tile}" Padding="4" Margin="0" Click="PhotoMain_Click" ToolTip="Ustaw jako główne" AutomationProperties.Name="Ustaw jako główne"><TextBlock Style="{StaticResource Icon}" FontSize="11" Text="&#xE734;"/></Button>
-                      <Button Style="{StaticResource Tile}" Padding="4" Margin="2,0,0,0" Click="PhotoRemove_Click" ToolTip="Usuń zdjęcie" AutomationProperties.Name="Usuń zdjęcie"><TextBlock Style="{StaticResource Icon}" FontSize="11" Text="&#xE711;"/></Button>
+                      <Button Style="{StaticResource Tile}" Padding="4" Margin="0" Click="PhotoMain_Click" ToolTip="{l:T 'Ustaw jako główne'}" AutomationProperties.Name="{l:T 'Ustaw jako główne'}"><TextBlock Style="{StaticResource Icon}" FontSize="11" Text="&#xE734;"/></Button>
+                      <Button Style="{StaticResource Tile}" Padding="4" Margin="2,0,0,0" Click="PhotoRemove_Click" ToolTip="{l:T 'Usuń zdjęcie'}" AutomationProperties.Name="{l:T 'Usuń zdjęcie'}"><TextBlock Style="{StaticResource Icon}" FontSize="11" Text="&#xE711;"/></Button>
                     </StackPanel>
                   </Grid>
                   <DataTemplate.Triggers>
@@ -172,16 +172,16 @@
               </ItemsControl>
             </ScrollViewer>
             <Grid>
-              <Button x:Name="NoPhotos" Click="AddPhotos_Click" HorizontalContentAlignment="Center" Background="{DynamicResource Panel}" Visibility="{Binding Photos.Count, Converter={StaticResource HasNot}}" AutomationProperties.Name="Dodaj pierwsze zdjęcia">
+              <Button x:Name="NoPhotos" Click="AddPhotos_Click" HorizontalContentAlignment="Center" Background="{DynamicResource Panel}" Visibility="{Binding Photos.Count, Converter={StaticResource HasNot}}" AutomationProperties.Name="{l:T 'Dodaj pierwsze zdjęcia'}">
                 <StackPanel>
                   <l:Cover x:Name="NoPhotosCover" Width="80" Height="80" HorizontalAlignment="Center" Label="{Binding DisplayTitle}" Group="{Binding Owner.Group, FallbackValue=''}"/>
-                  <TextBlock Text="Dodaj zdjęcia: przeciągnij, kliknij albo wklej (Ctrl+V)" MaxWidth="190" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Muted}" LineHeight="20" Margin="0,12,0,0"/>
+                  <TextBlock Text="{l:T 'Dodaj zdjęcia: przeciągnij, kliknij albo wklej (Ctrl+V)'}" MaxWidth="190" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource Muted}" LineHeight="20" Margin="0,12,0,0"/>
                 </StackPanel>
               </Button>
               <Grid x:Name="Hero">
-                <Border CornerRadius="12" Cursor="Hand" MouseLeftButtonDown="Hero_MouseDown" ToolTip="Kliknij dwukrotnie, aby powiększyć"><Border.Background><ImageBrush x:Name="HeroBrush" Stretch="UniformToFill"/></Border.Background></Border>
+                <Border CornerRadius="12" Cursor="Hand" MouseLeftButtonDown="Hero_MouseDown" ToolTip="{l:T 'Kliknij dwukrotnie, aby powiększyć'}"><Border.Background><ImageBrush x:Name="HeroBrush" Stretch="UniformToFill"/></Border.Background></Border>
                 <Border Background="{DynamicResource TileBg}" CornerRadius="7" Padding="9,4" Margin="10" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsHitTestVisible="False"><TextBlock x:Name="HeroText" FontSize="12.5"/></Border>
-                <Button Style="{StaticResource Tile}" Padding="10,5" Margin="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="AddPhotos_Click" ToolTip="Możesz też przeciągnąć albo wkleić (Ctrl+V)" AutomationProperties.Name="Dodaj zdjęcia"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" FontSize="11" Text="&#xE710;" Margin="0,0,7,0"/><TextBlock Text="Dodaj" FontSize="12.5"/></StackPanel></Button>
+                <Button Style="{StaticResource Tile}" Padding="10,5" Margin="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="AddPhotos_Click" ToolTip="{l:T 'Możesz też przeciągnąć albo wkleić (Ctrl+V)'}" AutomationProperties.Name="{l:T 'Dodaj zdjęcia'}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" FontSize="11" Text="&#xE710;" Margin="0,0,7,0"/><TextBlock Text="{l:T 'Dodaj'}" FontSize="12.5"/></StackPanel></Button>
               </Grid>
             </Grid>
           </DockPanel>
@@ -192,36 +192,36 @@
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="70"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
               <DockPanel MinHeight="28" Margin="0,0,0,4">
                 <Grid DockPanel.Dock="Right">
-                  <Button x:Name="TipsButton" Click="Tips_Click" Padding="10,3" Background="{DynamicResource WarnSoft}" BorderBrush="Transparent" Foreground="{DynamicResource Warn}" FontSize="12.5" ToolTip="Co uzupełnić, żeby sprzedać szybciej"/>
+                  <Button x:Name="TipsButton" Click="Tips_Click" Padding="10,3" Background="{DynamicResource WarnSoft}" BorderBrush="Transparent" Foreground="{DynamicResource Warn}" FontSize="12.5" ToolTip="{l:T 'Co uzupełnić, żeby sprzedać szybciej'}"/>
                   <Popup x:Name="TipsPopup" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" Placement="Bottom" HorizontalOffset="-14" VerticalOffset="-6" Closed="Popup_Closed">
                       <Border Margin="14,10,14,18" Width="340" CornerRadius="10" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="16,14">
                         <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.38" Direction="270"/></Border.Effect>
-                        <StackPanel><StackPanel Visibility="{Binding Missing.Count, Converter={StaticResource Has}}"><StackPanel Orientation="Horizontal" Margin="8,8,0,4"><TextBlock Text="&#xE70F;" FontFamily="{StaticResource Icons}" FontSize="13" Foreground="{DynamicResource Warn}" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock Text="Dopisz" FontWeight="SemiBold"/></StackPanel><ItemsControl ItemsSource="{Binding Missing}" ItemTemplate="{StaticResource TipRow}"/></StackPanel><StackPanel Visibility="{Binding PhotoTips.Count, Converter={StaticResource Has}}"><StackPanel Orientation="Horizontal" Margin="8,8,0,4"><TextBlock Text="&#xE722;" FontFamily="{StaticResource Icons}" FontSize="13" Foreground="{DynamicResource Warn}" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock Text="Dorób zdjęcia" FontWeight="SemiBold"/></StackPanel><ItemsControl ItemsSource="{Binding PhotoTips}" ItemTemplate="{StaticResource TipRow}"/></StackPanel><TextBlock Style="{StaticResource Note}" FontSize="12" Text="Kliknij punkt, gdy jest gotowy" Margin="8,8,0,4"/></StackPanel>
+                        <StackPanel><StackPanel Visibility="{Binding Missing.Count, Converter={StaticResource Has}}"><StackPanel Orientation="Horizontal" Margin="8,8,0,4"><TextBlock Text="&#xE70F;" FontFamily="{StaticResource Icons}" FontSize="13" Foreground="{DynamicResource Warn}" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock Text="{l:T 'Dopisz'}" FontWeight="SemiBold"/></StackPanel><ItemsControl ItemsSource="{Binding Missing}" ItemTemplate="{StaticResource TipRow}"/></StackPanel><StackPanel Visibility="{Binding PhotoTips.Count, Converter={StaticResource Has}}"><StackPanel Orientation="Horizontal" Margin="8,8,0,4"><TextBlock Text="&#xE722;" FontFamily="{StaticResource Icons}" FontSize="13" Foreground="{DynamicResource Warn}" VerticalAlignment="Center" Margin="0,0,8,0"/><TextBlock Text="{l:T 'Dorób zdjęcia'}" FontWeight="SemiBold"/></StackPanel><ItemsControl ItemsSource="{Binding PhotoTips}" ItemTemplate="{StaticResource TipRow}"/></StackPanel><TextBlock Style="{StaticResource Note}" FontSize="12" Text="{l:T 'Kliknij punkt, gdy jest gotowy'}" Margin="8,8,0,4"/></StackPanel>
                       </Border>
                     </Popup>
                 </Grid>
-                <TextBlock Style="{StaticResource H2}" Text="Ogłoszenie" VerticalAlignment="Center"/>
+                <TextBlock Style="{StaticResource H2}" Text="{l:T 'Ogłoszenie'}" VerticalAlignment="Center"/>
               </DockPanel>
               <StackPanel Grid.Row="1">
-                <DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource Small}" Click="CopyTitle_Click" AutomationProperties.Name="Kopiuj tytuł">Kopiuj</Button>
-                  <TextBlock Style="{StaticResource Cap}"><Run Text="Tytuł, znaków: "/><Run Text="{Binding Title.Length, Mode=OneWay}"/></TextBlock></DockPanel>
-                <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Tag="Napisz własny albo wygeneruj" AutomationProperties.Name="Tytuł"/>
+                <DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource Small}" Click="CopyTitle_Click" AutomationProperties.Name="{l:T 'Kopiuj tytuł'}" Content="{l:T 'Kopiuj'}"/>
+                  <TextBlock Style="{StaticResource Cap}"><Run Text="{l:T 'Tytuł, znaków: '}"/><Run Text="{Binding Title.Length, Mode=OneWay}"/></TextBlock></DockPanel>
+                <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Tag="{l:T 'Napisz własny albo wygeneruj'}" AutomationProperties.Name="{l:T 'Tytuł'}"/>
               </StackPanel>
-              <DockPanel Grid.Row="2" Margin="0,8,0,0"><Button DockPanel.Dock="Right" Style="{StaticResource Small}" Click="CopyDescription_Click" ToolTip="Razem z hashtagami" AutomationProperties.Name="Kopiuj opis">Kopiuj z hashtagami</Button>
-                <TextBlock Style="{StaticResource Cap}" Text="Opis"/></DockPanel>
-              <TextBox Grid.Row="3" Style="{StaticResource Lines}" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Opis"/>
+              <DockPanel Grid.Row="2" Margin="0,8,0,0"><Button DockPanel.Dock="Right" Style="{StaticResource Small}" Click="CopyDescription_Click" ToolTip="{l:T 'Razem z hashtagami'}" AutomationProperties.Name="{l:T 'Kopiuj opis'}" Content="{l:T 'Kopiuj z hashtagami'}"/>
+                <TextBlock Style="{StaticResource Cap}" Text="{l:T 'Opis'}"/></DockPanel>
+              <TextBox Grid.Row="3" Style="{StaticResource Lines}" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{l:T 'Opis'}"/>
               <StackPanel Grid.Row="4">
-                <StackPanel Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="Hashtagi"/><TextBox Text="{Binding Hashtags, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding Hashtags}" AutomationProperties.Name="Hashtagi"/></StackPanel>
+                <StackPanel Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Hashtagi'}"/><TextBox Text="{Binding Hashtags, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding Hashtags}" AutomationProperties.Name="{l:T 'Hashtagi'}"/></StackPanel>
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
                   <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                  <StackPanel Grid.ColumnSpan="3" Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="Kategoria"/><TextBox Text="{Binding Category, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding Category}" AutomationProperties.Name="Kategoria"/></StackPanel>
-                  <StackPanel Grid.Column="4" Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="Marka"/><TextBox Text="{Binding Brand, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Marka"/></StackPanel>
-                  <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="Stan"/><ComboBox ItemsSource="{x:Static l:Listing.Conditions}" SelectedItem="{Binding Condition, Converter={StaticResource EmptyNull}}" AutomationProperties.Name="Stan"/></StackPanel>
-                  <StackPanel Grid.Row="1" Grid.Column="4" Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="Rozmiar"/><TextBox Text="{Binding Size, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Rozmiar"/></StackPanel>
-                  <StackPanel Grid.Row="2" Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="Kolory"/><TextBox Text="{Binding Colors, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding Colors}" AutomationProperties.Name="Kolory"/></StackPanel>
-                  <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="Materiał"/><TextBox Text="{Binding Material, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding Material}" AutomationProperties.Name="Materiał"/></StackPanel>
-                  <StackPanel Grid.Row="2" Grid.Column="4" Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="Paczka"/><ComboBox ItemsSource="{x:Static l:Listing.Packages}" SelectedItem="{Binding Package, Converter={StaticResource EmptyNull}}" AutomationProperties.Name="Rozmiar paczki"/></StackPanel>
+                  <StackPanel Grid.ColumnSpan="3" Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Kategoria'}"/><TextBox Text="{Binding Category, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding Category}" AutomationProperties.Name="{l:T 'Kategoria'}"/></StackPanel>
+                  <StackPanel Grid.Column="4" Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Marka'}"/><TextBox Text="{Binding Brand, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{l:T 'Marka'}"/></StackPanel>
+                  <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Stan'}"/><ComboBox ItemTemplate="{StaticResource TranslatedItem}" ItemsSource="{x:Static l:Listing.Conditions}" SelectedItem="{Binding Condition, Converter={StaticResource EmptyNull}}" AutomationProperties.Name="{l:T 'Stan'}"/></StackPanel>
+                  <StackPanel Grid.Row="1" Grid.Column="4" Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Rozmiar'}"/><TextBox Text="{Binding Size, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{l:T 'Rozmiar'}"/></StackPanel>
+                  <StackPanel Grid.Row="2" Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Kolory'}"/><TextBox Text="{Binding Colors, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding Colors}" AutomationProperties.Name="{l:T 'Kolory'}"/></StackPanel>
+                  <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Materiał'}"/><TextBox Text="{Binding Material, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding Material}" AutomationProperties.Name="{l:T 'Materiał'}"/></StackPanel>
+                  <StackPanel Grid.Row="2" Grid.Column="4" Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Paczka'}"/><ComboBox ItemTemplate="{StaticResource TranslatedItem}" ItemsSource="{x:Static l:Listing.Packages}" SelectedItem="{Binding Package, Converter={StaticResource EmptyNull}}" AutomationProperties.Name="{l:T 'Rozmiar paczki'}"/></StackPanel>
                 </Grid>
               </StackPanel>
             </Grid>
@@ -232,18 +232,18 @@
             <StackPanel>
               <Border Style="{StaticResource Pane}" Margin="0,0,0,12">
                 <StackPanel>
-                  <DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource Small}" Click="CopyPrice_Click" AutomationProperties.Name="Kopiuj cenę">Kopiuj</Button>
-                    <TextBlock Style="{StaticResource Cap}"><Run Text="Cena w ogłoszeniu, "/><Run Text="{Binding Currency, Mode=OneWay}"/></TextBlock></DockPanel>
-                  <TextBox Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" FontSize="19" FontWeight="SemiBold" AutomationProperties.Name="Cena"/>
+                  <DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource Small}" Click="CopyPrice_Click" AutomationProperties.Name="{l:T 'Kopiuj cenę'}" Content="{l:T 'Kopiuj'}"/>
+                    <TextBlock Style="{StaticResource Cap}"><Run Text="{l:T 'Cena w ogłoszeniu, '}"/><Run Text="{Binding Currency, Mode=OneWay}"/></TextBlock></DockPanel>
+                  <TextBox Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" FontSize="19" FontWeight="SemiBold" AutomationProperties.Name="{l:T 'Cena'}"/>
                   <StackPanel Visibility="{Binding Valuation, Converter={StaticResource Has}}">
                     <UniformGrid Columns="3" Margin="0,8,-6,0">
-                      <Button Padding="4,4" Margin="0,0,6,0" Click="UseQuick_Click" ToolTip="Wpisz cenę na szybką sprzedaż" AutomationProperties.Name="Szybko"><StackPanel><TextBlock Text="Szybko" FontSize="11.5" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center"/><TextBlock x:Name="QuickText" FontWeight="SemiBold" HorizontalAlignment="Center"/></StackPanel></Button>
-                      <Button Padding="4,4" Margin="0,0,6,0" Click="UseRecommended_Click" ToolTip="Wpisz polecaną cenę" AutomationProperties.Name="Polecana"><StackPanel><TextBlock Text="Polecana" FontSize="11.5" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center"/><TextBlock x:Name="BestText" FontWeight="SemiBold" HorizontalAlignment="Center"/></StackPanel></Button>
-                      <Button Padding="4,4" Margin="0,0,6,0" Click="UseMax_Click" ToolTip="Wpisz górną cenę" AutomationProperties.Name="Najwyżej"><StackPanel><TextBlock Text="Najwyżej" FontSize="11.5" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center"/><TextBlock x:Name="MaxText" FontWeight="SemiBold" HorizontalAlignment="Center"/></StackPanel></Button>
+                      <Button Padding="4,4" Margin="0,0,6,0" Click="UseQuick_Click" ToolTip="{l:T 'Wpisz cenę na szybką sprzedaż'}" AutomationProperties.Name="{l:T 'Szybko'}"><StackPanel><TextBlock Text="{l:T 'Szybko'}" FontSize="11.5" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center"/><TextBlock x:Name="QuickText" FontWeight="SemiBold" HorizontalAlignment="Center"/></StackPanel></Button>
+                      <Button Padding="4,4" Margin="0,0,6,0" Click="UseRecommended_Click" ToolTip="{l:T 'Wpisz polecaną cenę'}" AutomationProperties.Name="{l:T 'Polecana'}"><StackPanel><TextBlock Text="{l:T 'Polecana'}" FontSize="11.5" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center"/><TextBlock x:Name="BestText" FontWeight="SemiBold" HorizontalAlignment="Center"/></StackPanel></Button>
+                      <Button Padding="4,4" Margin="0,0,6,0" Click="UseMax_Click" ToolTip="{l:T 'Wpisz górną cenę'}" AutomationProperties.Name="{l:T 'Najwyżej'}"><StackPanel><TextBlock Text="{l:T 'Najwyżej'}" FontSize="11.5" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center"/><TextBlock x:Name="MaxText" FontWeight="SemiBold" HorizontalAlignment="Center"/></StackPanel></Button>
                     </UniformGrid>
                     <DockPanel Margin="-6,6,0,-6">
-                      <Button DockPanel.Dock="Right" Style="{StaticResource Small}" Padding="6,3" Click="Compare_Click" ToolTip="Zobacz podobne ogłoszenia na Vinted">Podobne na Vinted</Button>
-                      <Button Style="{StaticResource Small}" HorizontalAlignment="Left" Padding="6,3" Margin="0,0,0,2" Click="Why_Click">Skąd ta cena?</Button>
+                      <Button DockPanel.Dock="Right" Style="{StaticResource Small}" Padding="6,3" Click="Compare_Click" ToolTip="{l:T 'Zobacz podobne ogłoszenia na Vinted'}" Content="{l:T 'Podobne na Vinted'}"/>
+                      <Button Style="{StaticResource Small}" HorizontalAlignment="Left" Padding="6,3" Margin="0,0,0,2" Click="Why_Click" Content="{l:T 'Skąd ta cena?'}"/>
                     </DockPanel>
                     <Popup x:Name="WhyPopup" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" Placement="Bottom" HorizontalOffset="-14" VerticalOffset="-6" Closed="Popup_Closed">
                       <Border Margin="14,10,14,18" Width="340" CornerRadius="10" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="16,14">
@@ -258,24 +258,24 @@
                 <StackPanel>
                   <DockPanel MinHeight="28">
                     <TextBlock x:Name="DealSum" DockPanel.Dock="Right" Style="{StaticResource Figure}" FontSize="22" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                    <TextBlock Style="{StaticResource H2}" Text="Zysk" VerticalAlignment="Center"/>
+                    <TextBlock Style="{StaticResource H2}" Text="{l:T 'Zysk'}" VerticalAlignment="Center"/>
                     <TextBlock x:Name="DealNote" FontSize="12.5" Foreground="{DynamicResource Muted}" TextAlignment="Right" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="10,0,0,0"/>
                   </DockPanel>
                     <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                      <StackPanel><TextBlock Style="{StaticResource Cap}" Text="Koszt"/><TextBox Text="{Binding Cost, UpdateSourceTrigger=PropertyChanged}" x:Name="DealCost" ToolTip="Za ile kupione" AutomationProperties.Name="Kupione za"/></StackPanel>
-                      <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Cap}" Text="Inne koszty"/><TextBox Text="{Binding Extra, UpdateSourceTrigger=PropertyChanged}" ToolTip="Wysyłka do Ciebie, pranie, naprawa, pakowanie" AutomationProperties.Name="Dodatkowe koszty"/></StackPanel>
+                      <StackPanel><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Koszt'}"/><TextBox Text="{Binding Cost, UpdateSourceTrigger=PropertyChanged}" x:Name="DealCost" ToolTip="{l:T 'Za ile kupione'}" AutomationProperties.Name="{l:T 'Kupione za'}"/></StackPanel>
+                      <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Inne koszty'}"/><TextBox Text="{Binding Extra, UpdateSourceTrigger=PropertyChanged}" ToolTip="{l:T 'Wysyłka do Ciebie, pranie, naprawa, pakowanie'}" AutomationProperties.Name="{l:T 'Dodatkowe koszty'}"/></StackPanel>
                     </Grid>
                     <Grid Margin="0,8,0,0" Visibility="{Binding IsSold, Converter={StaticResource Bool}}"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                      <StackPanel><TextBlock Style="{StaticResource Cap}" Text="Sprzedane za"/><TextBox Text="{Binding SoldPrice, UpdateSourceTrigger=PropertyChanged}" ToolTip="Kwota, którą dostajesz na konto" AutomationProperties.Name="Sprzedane za"/></StackPanel>
-                      <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Cap}" Text="Data sprzedaży"/><TextBox Text="{Binding Sold, Converter={StaticResource Date}, UpdateSourceTrigger=LostFocus}" ToolTip="dd.mm.rrrr" AutomationProperties.Name="Data sprzedaży"/></StackPanel>
+                      <StackPanel><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Sprzedane za'}"/><TextBox Text="{Binding SoldPrice, UpdateSourceTrigger=PropertyChanged}" ToolTip="{l:T 'Kwota, którą dostajesz na konto'}" AutomationProperties.Name="{l:T 'Sprzedane za'}"/></StackPanel>
+                      <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Data sprzedaży'}"/><TextBox Text="{Binding Sold, Converter={StaticResource Date}, UpdateSourceTrigger=LostFocus}" ToolTip="{l:T 'dd.mm.rrrr'}" AutomationProperties.Name="{l:T 'Data sprzedaży'}"/></StackPanel>
                     </Grid>
                     <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                      <StackPanel><TextBlock Style="{StaticResource Cap}" Text="Data zakupu"/><TextBox Text="{Binding Bought, Converter={StaticResource Date}, UpdateSourceTrigger=LostFocus}" ToolTip="dd.mm.rrrr" AutomationProperties.Name="Data zakupu"/></StackPanel>
-                      <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Cap}" Text="Gdzie kupione"/><TextBox Text="{Binding Source, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Gdzie kupione"/></StackPanel>
+                      <StackPanel><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Data zakupu'}"/><TextBox Text="{Binding Bought, Converter={StaticResource Date}, UpdateSourceTrigger=LostFocus}" ToolTip="{l:T 'dd.mm.rrrr'}" AutomationProperties.Name="{l:T 'Data zakupu'}"/></StackPanel>
+                      <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Gdzie kupione'}"/><TextBox Text="{Binding Source, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{l:T 'Gdzie kupione'}"/></StackPanel>
                     </Grid>
-                    <StackPanel Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="Nazwa na liście"/><TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Tag="Np. Bluza Adidas czarna" AutomationProperties.Name="Nazwa na karcie"/></StackPanel>
-                    <StackPanel Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="Grupa"/><l:GroupPicker x:Name="CardGroup" Group="{Binding Group}" AutomationProperties.Name="Grupa towaru"/></StackPanel>
-                    <StackPanel Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="Notatka"/><TextBox Style="{StaticResource Lines}" MinHeight="32" MaxHeight="90" Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" Tag="Np. czeka na pranie" AutomationProperties.Name="Notatka"/></StackPanel>
+                    <StackPanel Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Nazwa na liście'}"/><TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Tag="{l:T 'Np. Bluza Adidas czarna'}" AutomationProperties.Name="{l:T 'Nazwa na karcie'}"/></StackPanel>
+                    <StackPanel Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Grupa'}"/><l:GroupPicker x:Name="CardGroup" Group="{Binding Group}" AutomationProperties.Name="{l:T 'Grupa towaru'}"/></StackPanel>
+                    <StackPanel Margin="0,8,0,0"><TextBlock Style="{StaticResource Cap}" Text="{l:T 'Notatka'}"/><TextBox Style="{StaticResource Lines}" MinHeight="32" MaxHeight="90" Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" Tag="{l:T 'Np. czeka na pranie'}" AutomationProperties.Name="{l:T 'Notatka'}"/></StackPanel>
                 </StackPanel>
               </Border>
             </StackPanel>
@@ -291,7 +291,7 @@
         <Border CornerRadius="11" Background="{DynamicResource Hover}"><Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="5" Opacity="0.4" Direction="270"/></Border.Effect></Border>
         <Border CornerRadius="11" Background="{DynamicResource Hover}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="18,12">
           <DockPanel>
-            <Button x:Name="UndoLink" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" Padding="10,3" Margin="14,-4,-8,-4" Click="UndoLink_Click" ToolTip="Ctrl+Z">Cofnij</Button>
+            <Button x:Name="UndoLink" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" Padding="10,3" Margin="14,-4,-8,-4" Click="UndoLink_Click" ToolTip="Ctrl+Z" Content="{l:T 'Cofnij'}"/>
             <TextBlock x:Name="Toast" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
           </DockPanel>
         </Border>

@@ -46,18 +46,18 @@ public class AiClient(string provider, string model, string baseUrl, string key,
             var first = e;
             foreach (var backup in GeminiBackups.Where(b => b != chosen))
             {
-                Status?.Invoke($"{chosen} nie odpowiada. Próbuję {backup}.");
+                Status?.Invoke(F($"{chosen} nie odpowiada. Próbuję {backup}."));
                 model = backup;
                 try
                 {
                     var r = await SendAsync(system(false), user, images, false, ct);
-                    return r with { Model = backup, Notice = $"Model {chosen} nie odpowiadał, więc ogłoszenie przygotował {backup}. Cena to szacunek bez sprawdzania ofert w internecie." };
+                    return r with { Model = backup, Notice = F($"Model {chosen} nie odpowiadał, więc ogłoszenie przygotował {backup}. Cena to szacunek bez sprawdzania ofert w internecie.") };
                 }
                 // Zapasowy model może też nie istnieć dla tego klucza (404).
                 catch (AiException x) when (Temporary(x.Status) || x.Status == HttpStatusCode.NotFound) { }
                 finally { model = chosen; }
             }
-            throw new AiException("Gemini teraz nie odpowiada, także na modelach zapasowych. Spróbuj za kilka minut albo użyj czatu w przeglądarce.\n\nPierwszy błąd: " + first.Message, first.Status);
+            throw new AiException(T("Gemini teraz nie odpowiada, także na modelach zapasowych. Spróbuj za kilka minut albo użyj czatu w przeglądarce.\n\nPierwszy błąd: ") + first.Message, first.Status);
         }
     }
 
@@ -65,7 +65,7 @@ public class AiClient(string provider, string model, string baseUrl, string key,
 
     async Task<AiReply> TryModel(Func<bool, string> system, string user, IReadOnlyList<byte[]> images, bool web, CancellationToken ct)
     {
-        if (model.Length == 0) throw new AiException("Nie wybrano modelu AI. Uzupełnij go w Ustawieniach.");
+        if (model.Length == 0) throw new AiException(T("Nie wybrano modelu AI. Uzupełnij go w Ustawieniach."));
         if (!web || !info.CanSearch) return await SendAsync(system(false), user, images, false, ct);
         try
         {
@@ -74,9 +74,9 @@ public class AiClient(string provider, string model, string baseUrl, string key,
         catch (AiException e) when (e.Status is HttpStatusCode.TooManyRequests or HttpStatusCode.BadRequest or HttpStatusCode.Forbidden)
         {
             // Np. darmowy plan Gemini nie obejmuje wyszukiwania. Ogłoszenie powstaje wtedy bez niego.
-            Status?.Invoke("Wyszukiwanie cen niedostępne. Generuję bez niego.");
+            Status?.Invoke(T("Wyszukiwanie cen niedostępne. Generuję bez niego."));
             var r = await SendAsync(system(false), user, images, false, ct);
-            return r with { Notice = "Wyszukiwanie w internecie jest niedostępne dla tego klucza lub modelu. Wycena to szacunek z wiedzy AI." };
+            return r with { Notice = T("Wyszukiwanie w internecie jest niedostępne dla tego klucza lub modelu. Wycena to szacunek z wiedzy AI.") };
         }
     }
 
@@ -181,7 +181,7 @@ public class AiClient(string provider, string model, string baseUrl, string key,
             if (stop == "refusal" || text.Length == 0) throw Blocked(stop);
             return Reply(text.ToString(), used, sources);
         }
-        throw new AiException("Wyszukiwanie trwało zbyt długo. Spróbuj ponownie albo wyłącz wyszukiwanie w Ustawieniach.");
+        throw new AiException(T("Wyszukiwanie trwało zbyt długo. Spróbuj ponownie albo wyłącz wyszukiwanie w Ustawieniach."));
     }
 
     async Task<AiReply> Compatible(string system, string user, IReadOnlyList<byte[]> images, CancellationToken ct)
@@ -217,11 +217,11 @@ public class AiClient(string provider, string model, string baseUrl, string key,
     async Task<JsonNode> Call(HttpMethod method, string path, JsonObject? body, CancellationToken ct)
     {
         if (key.Length == 0 && provider != "custom")
-            throw new AiException($"Brak klucza API dla {info.Name}. Dodaj go w Ustawieniach.");
+            throw new AiException(F($"Brak klucza API dla {info.Name}. Dodaj go w Ustawieniach."));
         if (!Uri.TryCreate(root + path, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
-            throw new AiException("Adres serwera AI jest nieprawidłowy. Popraw go w Ustawieniach.");
+            throw new AiException(T("Adres serwera AI jest nieprawidłowy. Popraw go w Ustawieniach."));
         if (uri.Scheme == "http" && !uri.IsLoopback && key.Length > 0)
-            throw new AiException("Klucz API można wysyłać tylko przez https. Popraw adres serwera w Ustawieniach.");
+            throw new AiException(T("Klucz API można wysyłać tylko przez https. Popraw adres serwera w Ustawieniach."));
 
         using var req = new HttpRequestMessage(method, uri);
         if (body is not null) req.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
@@ -229,7 +229,7 @@ public class AiClient(string provider, string model, string baseUrl, string key,
         {
             var header = provider switch { "gemini" => "x-goog-api-key", "claude" => "x-api-key", _ => "Authorization" };
             if (!req.Headers.TryAddWithoutValidation(header, header == "Authorization" ? "Bearer " + key : key) || key.Any(c => c is < '!' or > '~'))
-                throw new AiException("Klucz API zawiera niedozwolone znaki. Wklej go jeszcze raz.");
+                throw new AiException(T("Klucz API zawiera niedozwolone znaki. Wklej go jeszcze raz."));
         }
         if (provider == "claude") req.Headers.Add("anthropic-version", "2026-10-21");
 
@@ -240,18 +240,18 @@ public class AiClient(string provider, string model, string baseUrl, string key,
             using var res = await http.SendAsync(req, timer.Token);
             var text = await res.Content.ReadAsStringAsync(timer.Token);
             if (!res.IsSuccessStatusCode) throw Failed(res.StatusCode, text);
-            return JsonNode.Parse(text) ?? throw new AiException("Serwer AI zwrócił pustą odpowiedź.");
+            return JsonNode.Parse(text) ?? throw new AiException(T("Serwer AI zwrócił pustą odpowiedź."));
         }
         catch (HttpRequestException)
         {
             throw new AiException(provider == "custom"
-                ? $"Nie można połączyć się z {root}. Sprawdź, czy serwer działa."
-                : "Brak połączenia z serwerem AI. Sprawdź internet i spróbuj ponownie.");
+                ? F($"Nie można połączyć się z {root}. Sprawdź, czy serwer działa.")
+                : T("Brak połączenia z serwerem AI. Sprawdź internet i spróbuj ponownie."));
         }
-        catch (JsonException) { throw new AiException("Serwer AI zwrócił niezrozumiałą odpowiedź."); }
+        catch (JsonException) { throw new AiException(T("Serwer AI zwrócił niezrozumiałą odpowiedź.")); }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new AiException($"Model {model} nie odpowiedział w ciągu {Limit.TotalSeconds:0} s.", HttpStatusCode.RequestTimeout);
+            throw new AiException(F($"Model {model} nie odpowiedział w ciągu {Limit.TotalSeconds:0} s."), HttpStatusCode.RequestTimeout);
         }
     }
 
@@ -269,17 +269,17 @@ public class AiClient(string provider, string model, string baseUrl, string key,
         if (detail.Length > 300) detail = detail[..300] + "…";
         var msg = (int)code switch
         {
-            _ when detail.Contains("API key not valid", StringComparison.OrdinalIgnoreCase) => "Klucz API jest nieprawidłowy. Sprawdź go w Ustawieniach.",
-            401 => "Klucz API jest nieprawidłowy lub jeszcze nieaktywny. Nowy klucz Gemini może potrzebować minuty.",
-            402 => "Brak środków na koncie u dostawcy AI.",
-            403 => "Ten klucz nie ma dostępu do wybranego modelu.",
-            404 => $"Nie znaleziono modelu „{model}”. W Ustawieniach pobierz listę modeli i wybierz inny.",
-            413 => "Zdjęcia są za duże. Zmniejsz liczbę zdjęć dla AI w Ustawieniach.",
-            429 => "Limit zapytań lub środki się skończyły. Odczekaj chwilę albo wybierz inny model.",
-            >= 500 => "Serwer AI jest chwilowo przeciążony. Spróbuj ponownie za moment.",
-            _ => $"AI odrzuciło zapytanie (błąd {(int)code}).",
+            _ when detail.Contains("API key not valid", StringComparison.OrdinalIgnoreCase) => T("Klucz API jest nieprawidłowy. Sprawdź go w Ustawieniach."),
+            401 => T("Klucz API jest nieprawidłowy lub jeszcze nieaktywny. Nowy klucz Gemini może potrzebować minuty."),
+            402 => T("Brak środków na koncie u dostawcy AI."),
+            403 => T("Ten klucz nie ma dostępu do wybranego modelu."),
+            404 => F($"Nie znaleziono modelu „{model}”. W Ustawieniach pobierz listę modeli i wybierz inny."),
+            413 => T("Zdjęcia są za duże. Zmniejsz liczbę zdjęć dla AI w Ustawieniach."),
+            429 => T("Limit zapytań lub środki się skończyły. Odczekaj chwilę albo wybierz inny model."),
+            >= 500 => T("Serwer AI jest chwilowo przeciążony. Spróbuj ponownie za moment."),
+            _ => F($"AI odrzuciło zapytanie (błąd {(int)code})."),
         };
-        return new AiException(detail.Length > 0 ? $"{msg}\n\nSzczegóły: {detail}" : msg, code);
+        return new AiException(detail.Length > 0 ? F($"{msg}\n\nSzczegóły: {detail}") : msg, code);
     }
 
     static AiReply Reply(string text, bool web, IEnumerable<WebSource?> sources) =>
@@ -290,8 +290,8 @@ public class AiClient(string provider, string model, string baseUrl, string key,
             ? new WebSource(string.IsNullOrWhiteSpace(title?.ToString()) ? u!.Host : title!.ToString(), u!.ToString()) : null;
 
     static string DataUrl(byte[] i) => "data:image/jpeg;base64," + Convert.ToBase64String(i);
-    static AiException TooLong() => new("Odpowiedź AI została ucięta. Spróbuj ponownie albo wybierz inny model.");
-    static AiException Blocked(string? why) => new("AI nie przygotowało odpowiedzi dla tych zdjęć" + (string.IsNullOrWhiteSpace(why) ? "." : $" ({why})."));
+    static AiException TooLong() => new(T("Odpowiedź AI została ucięta. Spróbuj ponownie albo wybierz inny model."));
+    static AiException Blocked(string? why) => new(T("AI nie przygotowało odpowiedzi dla tych zdjęć") + (string.IsNullOrWhiteSpace(why) ? "." : $" ({why})."));
 
     public void Dispose() => http.Dispose();
 }

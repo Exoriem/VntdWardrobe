@@ -86,9 +86,10 @@ public static class GroupColors
 public class Chip(string name, bool counted = true) : Observable
 {
     public string Name { get; } = name;
+    public string Text => T(Name);
     public string Color { get; } = Paint.StatusKey(name);
     public string Count { get; set => Set(ref field, value); } = counted ? "0" : "";
-    public override string ToString() => Name;
+    public override string ToString() => Text;
 
     public static readonly Chip[] PurchaseStatuses = Make(Purchase.Statuses, false);
     public static Chip[] Make(IEnumerable<string> names, bool counted = true) => names.Select(n => new Chip(n, counted)).ToArray();

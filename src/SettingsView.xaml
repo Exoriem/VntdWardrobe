@@ -2,12 +2,15 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:VntdWardrobe">
   <DockPanel>
     <DockPanel DockPanel.Dock="Top" Margin="32,24,32,14">
-      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource Primary}" Click="Close_Click">Gotowe</Button>
-      <StackPanel><TextBlock Style="{StaticResource H1}" Text="Ustawienia"/><TextBlock Style="{StaticResource Note}" Text="Zmiany zapisują się same."/></StackPanel>
+      <Button DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource Primary}" Click="Close_Click" Content="{l:T 'Gotowe'}"/>
+      <StackPanel><TextBlock Style="{StaticResource H1}" Text="{l:T 'Ustawienia'}"/><TextBlock Style="{StaticResource Note}" Text="{l:T 'Zmiany zapisują się same.'}"/></StackPanel>
     </DockPanel>
     <TabControl x:Name="Tabs">
-      <TabItem Header="Wygląd" AutomationProperties.Name="Wygląd"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel MaxWidth="860" HorizontalAlignment="Left" Margin="32,24,28,30">
-          <ListBox x:Name="ThemeList" Background="Transparent" BorderThickness="0" Padding="0" Margin="-6,0,-6,-4" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Motyw">
+      <TabItem Header="{l:T 'Wygląd i język'}" AutomationProperties.Name="{l:T 'Wygląd i język'}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel MaxWidth="860" HorizontalAlignment="Left" Margin="32,24,28,30">
+          <TextBlock Style="{StaticResource Label}" Text="{l:T 'Język programu'}"/>
+          <ComboBox x:Name="UiLanguage" Width="220" HorizontalAlignment="Left" AutomationProperties.Name="{l:T 'Język programu'}"/>
+          <TextBlock Style="{StaticResource Label}" Text="{l:T 'Motyw'}" Margin="0,22,0,10"/>
+          <ListBox x:Name="ThemeList" Background="Transparent" BorderThickness="0" Padding="0" Margin="-6,0,-6,-4" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="{l:T 'Motyw'}">
             <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
             <ListBox.ItemTemplate><DataTemplate>
               <StackPanel Width="164">
@@ -35,88 +38,88 @@
                     </Border>
                   </Grid>
                 </Border>
-                <TextBlock Text="{Binding Name}" TextAlignment="Center" Margin="0,8,0,2"/>
+                <TextBlock Text="{Binding Label}" TextAlignment="Center" Margin="0,8,0,2"/>
               </StackPanel>
             </DataTemplate></ListBox.ItemTemplate>
           </ListBox>
       </StackPanel></ScrollViewer></TabItem>
-      <TabItem Header="Agent AI" AutomationProperties.Name="Agent AI"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Width="720" HorizontalAlignment="Left" Margin="32,24,28,30">
-          <TextBlock Style="{StaticResource Label}" Text="Dostawca"/>
-          <ComboBox x:Name="Provider" SelectionChanged="Provider_Changed" AutomationProperties.Name="Dostawca"/>
+      <TabItem Header="{l:T 'Agent AI'}" AutomationProperties.Name="{l:T 'Agent AI'}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Width="720" HorizontalAlignment="Left" Margin="32,24,28,30">
+          <TextBlock Style="{StaticResource Label}" Text="{l:T 'Dostawca'}"/>
+          <ComboBox x:Name="Provider" SelectionChanged="Provider_Changed" AutomationProperties.Name="{l:T 'Dostawca'}"/>
           <TextBlock x:Name="Help" Style="{StaticResource Note}" Margin="0,8,0,0"/>
 
-          <StackPanel x:Name="UrlPanel"><TextBlock Style="{StaticResource Label}" Text="Adres serwera" Margin="0,16,0,5"/><TextBox x:Name="Url" AutomationProperties.Name="Adres serwera"/></StackPanel>
+          <StackPanel x:Name="UrlPanel"><TextBlock Style="{StaticResource Label}" Text="{l:T 'Adres serwera'}" Margin="0,16,0,5"/><TextBox x:Name="Url" AutomationProperties.Name="{l:T 'Adres serwera'}"/></StackPanel>
 
-          <TextBlock Style="{StaticResource Label}" Text="Klucz API" Margin="0,16,0,5"/>
+          <TextBlock Style="{StaticResource Label}" Text="{l:T 'Klucz API'}" Margin="0,16,0,5"/>
           <DockPanel>
-            <Button x:Name="GetKey" DockPanel.Dock="Right" Margin="8,0,0,0" Click="GetKey_Click">Zdobądź klucz</Button>
-            <PasswordBox x:Name="Key" AutomationProperties.Name="Klucz API"/>
+            <Button x:Name="GetKey" DockPanel.Dock="Right" Margin="8,0,0,0" Click="GetKey_Click" Content="{l:T 'Zdobądź klucz'}"/>
+            <PasswordBox x:Name="Key" AutomationProperties.Name="{l:T 'Klucz API'}"/>
           </DockPanel>
-          <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0" Text="Klucz jest szyfrowany przez Windows na tym komputerze i wysyłany tylko do wybranego dostawcy."/>
+          <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0" Text="{l:T 'Klucz jest szyfrowany przez Windows na tym komputerze i wysyłany tylko do wybranego dostawcy.'}"/>
 
-          <TextBlock Style="{StaticResource Label}" Text="Model" Margin="0,16,0,5"/>
+          <TextBlock Style="{StaticResource Label}" Text="{l:T 'Model'}" Margin="0,16,0,5"/>
           <DockPanel>
-            <Button x:Name="TestButton" DockPanel.Dock="Right" Margin="8,0,0,0" Click="Test_Click">Sprawdź połączenie</Button>
-            <ComboBox x:Name="Model" IsEditable="True" AutomationProperties.Name="Model"/>
+            <Button x:Name="TestButton" DockPanel.Dock="Right" Margin="8,0,0,0" Click="Test_Click" Content="{l:T 'Sprawdź połączenie'}"/>
+            <ComboBox x:Name="Model" IsEditable="True" AutomationProperties.Name="{l:T 'Model'}"/>
           </DockPanel>
           <TextBlock x:Name="TestResult" TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="20" Visibility="Collapsed"/>
 
-          <CheckBox x:Name="Web" Margin="0,18,0,0">Szukaj aktualnych cen w internecie przy wycenie</CheckBox>
-          <TextBlock Style="{StaticResource Note}" Margin="50,4,0,0" Text="Dokładniejsza wycena, ale dostawca może doliczyć opłatę za wyszukiwanie. Gdy klucz tego nie obsługuje, program wyceni rzecz bez internetu."/>
-          <TextBlock Style="{StaticResource Label}" Text="Ile zdjęć wysyłać do AI" Margin="0,16,0,5"/>
-          <ComboBox x:Name="MaxPhotos" Width="120" HorizontalAlignment="Left" AutomationProperties.Name="Ile zdjęć wysyłać do AI"/>
+          <CheckBox x:Name="Web" Margin="0,18,0,0" Content="{l:T 'Szukaj aktualnych cen w internecie przy wycenie'}"/>
+          <TextBlock Style="{StaticResource Note}" Margin="50,4,0,0" Text="{l:T 'Dokładniejsza wycena, ale dostawca może doliczyć opłatę za wyszukiwanie. Gdy klucz tego nie obsługuje, program wyceni rzecz bez internetu.'}"/>
+          <TextBlock Style="{StaticResource Label}" Text="{l:T 'Ile zdjęć wysyłać do AI'}" Margin="0,16,0,5"/>
+          <ComboBox x:Name="MaxPhotos" Width="120" HorizontalAlignment="Left" AutomationProperties.Name="{l:T 'Ile zdjęć wysyłać do AI'}"/>
       </StackPanel></ScrollViewer></TabItem>
-      <TabItem Header="Ogłoszenia" AutomationProperties.Name="Ogłoszenia"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Width="720" HorizontalAlignment="Left" Margin="32,24,28,30">
+      <TabItem Header="{l:T 'Ogłoszenia'}" AutomationProperties.Name="{l:T 'Ogłoszenia'}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Width="720" HorizontalAlignment="Left" Margin="32,24,28,30">
           <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
             <StackPanel>
-              <TextBlock Style="{StaticResource Label}" Text="Rynek i waluta"/><ComboBox x:Name="Market" AutomationProperties.Name="Rynek i waluta"/>
-              <TextBlock Style="{StaticResource Label}" Text="Długość opisu" Margin="0,14,0,5"/><ComboBox x:Name="Length" AutomationProperties.Name="Długość opisu"/>
+              <TextBlock Style="{StaticResource Label}" Text="{l:T 'Rynek i waluta'}"/><ComboBox x:Name="Market" AutomationProperties.Name="{l:T 'Rynek i waluta'}"/>
+              <TextBlock Style="{StaticResource Label}" Text="{l:T 'Długość opisu'}" Margin="0,14,0,5"/><ComboBox x:Name="Length" AutomationProperties.Name="{l:T 'Długość opisu'}"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
-              <TextBlock Style="{StaticResource Label}" Text="Język ogłoszenia"/><ComboBox x:Name="Lang" AutomationProperties.Name="Język ogłoszenia"/>
-              <TextBlock Style="{StaticResource Label}" Text="Strategia ceny" Margin="0,14,0,5"/><ComboBox x:Name="Strategy" AutomationProperties.Name="Strategia ceny"/>
+              <TextBlock Style="{StaticResource Label}" Text="{l:T 'Język ogłoszenia'}"/><ComboBox x:Name="ListingLanguage" AutomationProperties.Name="{l:T 'Język ogłoszenia'}"/>
+              <TextBlock Style="{StaticResource Label}" Text="{l:T 'Strategia ceny'}" Margin="0,14,0,5"/><ComboBox x:Name="Strategy" AutomationProperties.Name="{l:T 'Strategia ceny'}"/>
             </StackPanel>
           </Grid>
-          <CheckBox x:Name="Emoji" Margin="0,18,0,0">Emoji w opisie</CheckBox>
+          <CheckBox x:Name="Emoji" Margin="0,18,0,0" Content="{l:T 'Emoji w opisie'}"/>
           <DockPanel Margin="0,12,0,0">
-            <CheckBox x:Name="Tags">Hashtagi</CheckBox>
-            <ComboBox x:Name="TagCount" Width="80" Margin="16,0,0,0" HorizontalAlignment="Left" IsEnabled="{Binding IsChecked, ElementName=Tags}" AutomationProperties.Name="Liczba hashtagów"/>
+            <CheckBox x:Name="Tags" Content="{l:T 'Hashtagi'}"/>
+            <ComboBox x:Name="TagCount" Width="80" Margin="16,0,0,0" HorizontalAlignment="Left" IsEnabled="{Binding IsChecked, ElementName=Tags}" AutomationProperties.Name="{l:T 'Liczba hashtagów'}"/>
           </DockPanel>
-          <TextBlock Style="{StaticResource Label}" Text="Stały dopisek pod każdym opisem" Margin="0,18,0,5"/>
-          <TextBox x:Name="FooterText" Style="{StaticResource Area}" Height="74" Tag="Np. Wysyłka w 24 h. Przy zakupie kilku rzeczy rabat." AutomationProperties.Name="Stały dopisek"/>
-          <TextBlock Style="{StaticResource Label}" Text="Własne wskazówki dla AI" Margin="0,16,0,5"/>
-          <TextBox x:Name="Extra" Style="{StaticResource Area}" Height="96" Tag="Np. Pisz na luzie, zawsze podawaj styl, nie używaj słowa „idealny”." AutomationProperties.Name="Własne wskazówki dla AI"/>
-          <Button Style="{StaticResource Ghost}" HorizontalAlignment="Left" Margin="-8,8,0,0" Click="Preview_Click">Pokaż całą instrukcję dla AI</Button>
-          <TextBox x:Name="Preview" Style="{StaticResource Area}" IsReadOnly="True" Height="320" Visibility="Collapsed" Margin="0,6,0,0" FontSize="12.5" AutomationProperties.Name="Instrukcja dla AI"/>
+          <TextBlock Style="{StaticResource Label}" Text="{l:T 'Stały dopisek pod każdym opisem'}" Margin="0,18,0,5"/>
+          <TextBox x:Name="FooterText" Style="{StaticResource Area}" Height="74" Tag="{l:T 'Np. Wysyłka w 24 h. Przy zakupie kilku rzeczy rabat.'}" AutomationProperties.Name="{l:T 'Stały dopisek'}"/>
+          <TextBlock Style="{StaticResource Label}" Text="{l:T 'Własne wskazówki dla AI'}" Margin="0,16,0,5"/>
+          <TextBox x:Name="Extra" Style="{StaticResource Area}" Height="96" Tag="{l:T 'Np. Pisz na luzie, zawsze podawaj styl, nie używaj słowa „idealny”.'}" AutomationProperties.Name="{l:T 'Własne wskazówki dla AI'}"/>
+          <Button Style="{StaticResource Ghost}" HorizontalAlignment="Left" Margin="-8,8,0,0" Click="Preview_Click" Content="{l:T 'Pokaż całą instrukcję dla AI'}"/>
+          <TextBox x:Name="Preview" Style="{StaticResource Area}" IsReadOnly="True" Height="320" Visibility="Collapsed" Margin="0,6,0,0" FontSize="12.5" AutomationProperties.Name="{l:T 'Instrukcja dla AI'}"/>
       </StackPanel></ScrollViewer></TabItem>
-      <TabItem Header="Towar i zyski" AutomationProperties.Name="Towar i zyski"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Width="720" HorizontalAlignment="Left" Margin="32,24,28,30">
+      <TabItem Header="{l:T 'Towar i zyski'}" AutomationProperties.Name="{l:T 'Towar i zyski'}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Width="720" HorizontalAlignment="Left" Margin="32,24,28,30">
           <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <StackPanel><TextBlock Style="{StaticResource Label}" Text="Oznacz jako zalegające po"/><ComboBox x:Name="Stale" AutomationProperties.Name="Zalegające po"/></StackPanel>
-            <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Label}" Text="Miesięczny cel zysku"/><TextBox x:Name="Goal" Tag="Np. 1000" AutomationProperties.Name="Miesięczny cel zysku"/></StackPanel>
-            <StackPanel Grid.Column="4"><TextBlock Style="{StaticResource Label}" Text="Stały koszt przedmiotu"/><TextBox x:Name="ExtraCost" Tag="Np. 2 za pakowanie" AutomationProperties.Name="Stały koszt przedmiotu"/></StackPanel>
+            <StackPanel><TextBlock Style="{StaticResource Label}" Text="{l:T 'Oznacz jako zalegające po'}"/><ComboBox x:Name="Stale" AutomationProperties.Name="{l:T 'Zalegające po'}"/></StackPanel>
+            <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Label}" Text="{l:T 'Miesięczny cel zysku'}"/><TextBox x:Name="Goal" Tag="{l:T 'Np. 1000'}" AutomationProperties.Name="{l:T 'Miesięczny cel zysku'}"/></StackPanel>
+            <StackPanel Grid.Column="4"><TextBlock Style="{StaticResource Label}" Text="{l:T 'Stały koszt przedmiotu'}"/><TextBox x:Name="ExtraCost" Tag="{l:T 'Np. 2 za pakowanie'}" AutomationProperties.Name="{l:T 'Stały koszt przedmiotu'}"/></StackPanel>
           </Grid>
           <Grid Margin="0,16,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <StackPanel><TextBlock Style="{StaticResource Label}" Text="Kółko myszy przesuwa listę o"/><ComboBox x:Name="Wheel" AutomationProperties.Name="Kółko myszy przesuwa listę o"/></StackPanel>
+            <StackPanel><TextBlock Style="{StaticResource Label}" Text="{l:T 'Kółko myszy przesuwa listę o'}"/><ComboBox x:Name="Wheel" AutomationProperties.Name="{l:T 'Kółko myszy przesuwa listę o'}"/></StackPanel>
           </Grid>
-          <CheckBox x:Name="CopyPrice" Margin="0,18,0,0">Po sprzedaży wpisz cenę z ogłoszenia</CheckBox>
-          <TextBlock Style="{StaticResource Note}" Margin="50,4,0,0" Text="Jeśli przedmiot poszedł taniej, kliknij kwotę na liście i ją popraw."/>
+          <CheckBox x:Name="CopyPrice" Margin="0,18,0,0" Content="{l:T 'Po sprzedaży wpisz cenę z ogłoszenia'}"/>
+          <TextBlock Style="{StaticResource Note}" Margin="50,4,0,0" Text="{l:T 'Jeśli przedmiot poszedł taniej, kliknij kwotę na liście i ją popraw.'}"/>
       </StackPanel></ScrollViewer></TabItem>
-      <TabItem Header="Dane" AutomationProperties.Name="Dane"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Width="720" HorizontalAlignment="Left" Margin="32,24,28,30">
-          <TextBlock Style="{StaticResource H2}" Text="Automatyczna kopia w chmurze" Margin="0,0,0,6"/>
-          <TextBlock Style="{StaticResource Note}" Text="Kilkanaście sekund po każdej zmianie cały towar ze zdjęciami zapisuje się w folderze „Vntd Wardrobe” na Twoim dysku, a program dysku wysyła go do chmury. Zostają kopie z ostatnich 14 dni używania. Klucz API i ustawienia tam nie trafiają."/>
+      <TabItem Header="{l:T 'Dane'}" AutomationProperties.Name="{l:T 'Dane'}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Width="720" HorizontalAlignment="Left" Margin="32,24,28,30">
+          <TextBlock Style="{StaticResource H2}" Text="{l:T 'Automatyczna kopia w chmurze'}" Margin="0,0,0,6"/>
+          <TextBlock Style="{StaticResource Note}" Text="{l:T 'Kilkanaście sekund po każdej zmianie cały towar ze zdjęciami zapisuje się w folderze „Vntd Wardrobe” na Twoim dysku, a program dysku wysyła go do chmury. Zostają kopie z ostatnich 14 dni używania. Klucz API i ustawienia tam nie trafiają.'}"/>
           <TextBlock x:Name="CloudState" Margin="0,10,0,0" TextWrapping="Wrap" FontWeight="SemiBold"/>
           <WrapPanel x:Name="CloudOffRow" Margin="0,14,0,0"/>
-          <WrapPanel x:Name="CloudOnRow" Margin="0,14,0,0"><Button Click="CloudNow_Click">Zapisz teraz</Button><Button Margin="8,0,0,0" Click="CloudLoad_Click">Przywróć z chmury…</Button><Button Margin="8,0,0,0" Style="{StaticResource Ghost}" Click="CloudOff_Click">Wyłącz</Button></WrapPanel>
-          <TextBlock Style="{StaticResource H2}" Text="Kopia w jednym pliku" Margin="0,34,0,6"/>
-          <TextBlock Style="{StaticResource Note}" Text="Cały towar razem z ogłoszeniami i zdjęciami. Przyda się na nowy komputer albo na wszelki wypadek." Margin="0,0,0,14"/>
-          <StackPanel Orientation="Horizontal"><Button Click="Save_Click">Zapisz do pliku…</Button><Button Margin="8,0,0,0" Click="Load_Click">Wczytaj z pliku…</Button></StackPanel>
-          <TextBlock Style="{StaticResource H2}" Text="Folder z danymi" Margin="0,34,0,6"/>
-          <TextBlock Style="{StaticResource Note}" Text="Tu program trzyma ogłoszenia i zdjęcia. Zdjęcia trafiają do dostawcy AI dopiero, gdy klikniesz generowanie."/>
+          <WrapPanel x:Name="CloudOnRow" Margin="0,14,0,0"><Button Click="CloudNow_Click" Content="{l:T 'Zapisz teraz'}"/><Button Margin="8,0,0,0" Click="CloudLoad_Click" Content="{l:T 'Przywróć z chmury…'}"/><Button Margin="8,0,0,0" Style="{StaticResource Ghost}" Click="CloudOff_Click" Content="{l:T 'Wyłącz'}"/></WrapPanel>
+          <TextBlock Style="{StaticResource H2}" Text="{l:T 'Kopia w jednym pliku'}" Margin="0,34,0,6"/>
+          <TextBlock Style="{StaticResource Note}" Text="{l:T 'Cały towar razem z ogłoszeniami i zdjęciami. Przyda się na nowy komputer albo na wszelki wypadek.'}" Margin="0,0,0,14"/>
+          <StackPanel Orientation="Horizontal"><Button Click="Save_Click" Content="{l:T 'Zapisz do pliku…'}"/><Button Margin="8,0,0,0" Click="Load_Click" Content="{l:T 'Wczytaj z pliku…'}"/></StackPanel>
+          <TextBlock Style="{StaticResource H2}" Text="{l:T 'Folder z danymi'}" Margin="0,34,0,6"/>
+          <TextBlock Style="{StaticResource Note}" Text="{l:T 'Tu program trzyma ogłoszenia i zdjęcia. Zdjęcia trafiają do dostawcy AI dopiero, gdy klikniesz generowanie.'}"/>
           <TextBlock x:Name="DataPath" Style="{StaticResource Note}" Margin="0,6,0,14"/>
-          <Button HorizontalAlignment="Left" Click="Data_Click">Otwórz folder z danymi</Button>
+          <Button HorizontalAlignment="Left" Click="Data_Click" Content="{l:T 'Otwórz folder z danymi'}"/>
       </StackPanel></ScrollViewer></TabItem>
     </TabControl>
   </DockPanel>

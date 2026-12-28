@@ -9,7 +9,7 @@ public partial class AboutWindow : Window
         InitializeComponent();
         Content = null;
         Dialog.Dress(this, owner, Page);
-        VersionText.Text = "Wersja " + typeof(AboutWindow).Assembly.GetName().Version!.ToString(3);
+        VersionText.Text = F($"Wersja {typeof(AboutWindow).Assembly.GetName().Version!.ToString(3)}");
         Logo.Source = MainWindow.AppIcon(256);
     }
 

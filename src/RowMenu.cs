@@ -37,6 +37,7 @@ public class RowMenu
         foreach (var s in all)
         {
             var i = new MenuItem { Header = s, HeaderTemplate = (DataTemplate)Application.Current.Resources["StatusItem"], Tag = s == now ? "\uE73E" : "" };
+            AutomationProperties.SetName(i, T(s));
             i.Click += (_, _) => set(s);
             level.Items.Add(i);
         }
@@ -54,7 +55,7 @@ public class RowMenu
             row.Children.Add(b);
         }
         var i = new MenuItem { Header = row, Tag = "\uE790", StaysOpenOnClick = true };
-        AutomationProperties.SetName(i, "Kolor grupy");
+        AutomationProperties.SetName(i, T("Kolor grupy"));
         level.Items.Add(i);
     }
 
@@ -69,7 +70,7 @@ public class RowMenu
             row.Children.Add(b);
         }
         var i = new MenuItem { Header = row, Tag = "\uE8B9", StaysOpenOnClick = true };
-        AutomationProperties.SetName(i, "Ikonka grupy");
+        AutomationProperties.SetName(i, T("Ikonka grupy"));
         level.Items.Add(i);
     }
 

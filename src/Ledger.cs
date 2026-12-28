@@ -48,12 +48,12 @@ public class Purchase : Observable
     [JsonIgnore] public bool IsStale => !IsSold && StaleDays > 0 && Days >= StaleDays;
     [JsonIgnore] public bool IsIncomplete => TotalCost is null || (IsSold && Revenue is null);
 
-    [JsonIgnore] public string DisplayName => !string.IsNullOrWhiteSpace(Name) ? Name : !string.IsNullOrWhiteSpace(Card?.Title) ? Card.Title : $"Przedmiot z {Created:dd.MM, HH:mm}";
+    [JsonIgnore] public string DisplayName => !string.IsNullOrWhiteSpace(Name) ? Name : !string.IsNullOrWhiteSpace(Card?.Title) ? Card.Title : F($"Przedmiot z {Created:dd.MM, HH:mm}");
     public void RaiseName() => Raise(nameof(DisplayName));
-    [JsonIgnore] public string Meta => $"kupione {Bought:dd.MM.yyyy}";
-    [JsonIgnore] public string Result => !IsSold ? (IsStale ? "Zalega" : "") : Profit is { } p ? Amount.Signed(p, Currency)
-        : Revenue is not null ? "Błędny koszt" : string.IsNullOrWhiteSpace(SoldPrice) ? "Wpisz cenę" : "Błędna cena";
-    [JsonIgnore] public string ResultNote => IsSold ? (Revenue is { } r ? $"za {Amount.Text(r, Currency)}" : "za ile sprzedane") : Days == 0 ? "od dziś" : Days == 1 ? "leży 1 dzień" : $"leży {Days} dni";
+    [JsonIgnore] public string Meta => F($"kupione {Bought:dd.MM.yyyy}");
+    [JsonIgnore] public string Result => !IsSold ? (IsStale ? T("Zalega") : "") : Profit is { } p ? Amount.Signed(p, Currency)
+        : Revenue is not null ? T("Błędny koszt") : string.IsNullOrWhiteSpace(SoldPrice) ? T("Wpisz cenę") : T("Błędna cena");
+    [JsonIgnore] public string ResultNote => IsSold ? (Revenue is { } r ? F($"za {Amount.Text(r, Currency)}") : T("za ile sprzedane")) : Days == 0 ? T("od dziś") : Days == 1 ? T("leży 1 dzień") : F($"leży {Days} dni");
     /// <summary>Kolor wyniku: good, bad, warn albo nic.</summary>
     [JsonIgnore] public string Tone => Profit is { } p ? (p < 0 ? "bad" : "good") : IsSold ? "warn" : IsStale ? "bad" : ""; // zalegające jak ich filtr
     [JsonIgnore] public string LinkLabel => DisplayName + (TotalCost is { } c ? $" ({Amount.Text(c, Currency)})" : "");
@@ -73,7 +73,7 @@ public static class StockSort
         ("Największy zysk", "Najmniejszy zysk"), ("Najwyższy koszt", "Najniższy koszt"), ("Nazwa A-Z", "Nazwa Z-A"),
     ];
 
-    public static string[] Names(bool reversed) => [.. All.Select(s => reversed ? s.Reversed : s.Name)];
+    public static string[] Names(bool reversed) => [.. All.Select(s => T(reversed ? s.Reversed : s.Name))];
 
     /// <summary>Przedmioty bez kwoty, a przy leżących także sprzedane, zostają na końcu w obu kierunkach.</summary>
     public static List<Purchase> Apply(IEnumerable<Purchase> items, int sort, bool reversed)
@@ -99,8 +99,6 @@ public static class StockSort
 
 public static class Amount
 {
-    static readonly CultureInfo Pl = CultureInfo.GetCultureInfo("pl-PL");
-
     /// <summary>Czyta „12,50”, „12.5 zł”, „1 200” i „1.200,50”. Zwraca null, gdy to nie jest kwota.</summary>
     public static decimal? Parse(string? text)
     {
@@ -116,7 +114,10 @@ public static class Amount
         return decimal.TryParse(number, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var d) ? d : null;
     }
 
-    public static string Text(decimal d, string currency) => d.ToString(d == Math.Truncate(d) ? "#,0" : "#,0.00", Pl) + " " + currency;
+    public static string Text(decimal d, string currency) => With(d.ToString(d == Math.Truncate(d) ? "#,0" : "#,0.00", Lang.Culture), currency);
+    /// <summary>Kwota z walutą. Po angielsku funt i euro stoją przed kwotą.</summary>
+    public static string With(string number, string currency) => !Lang.English || currency is not ("£" or "€") ? number + " " + currency
+        : number.StartsWith('-') ? "-" + currency + number[1..] : currency + number;
     public static string Signed(decimal d, string currency) => (d > 0 ? "+" : "") + Text(d, currency);
 }
 
@@ -152,7 +153,7 @@ public class Ledger(ICollection<Purchase> purchases, ICollection<Listing> listin
                 p.SoldPrice = l.Price;
         }
         if (l is not null && StatusFor(l) != p.Status)
-            l.Status = p.Status == Purchase.InStock ? (l.Description.Length > 0 ? "Gotowe" : "Szkic") : p.Status;
+            l.Status = p.Status == Purchase.InStock ? (l.Description.Length > 0 ? T("Gotowe") : "Szkic") : p.Status;
     };
 
     static string StatusFor(Listing l) => l.Status is Purchase.SoldStatus or Purchase.Listed ? l.Status : Purchase.InStock;
@@ -216,19 +217,21 @@ public class Ledger(ICollection<Purchase> purchases, ICollection<Listing> listin
         return Enumerable.Range(1 - months, months).Select(i => now.AddMonths(i)).Select(m => (m, sums.GetValueOrDefault(m))).ToList();
     }
 
-    /// <summary>Tabela dla Excela: średniki i przecinki dziesiętne jak w polskim Windowsie.</summary>
-    public static string Csv(IEnumerable<Purchase> items)
+    /// <summary>Tabela dla Excela: po polsku średniki i przecinki dziesiętne, a po angielsku tak, jak ma ustawione Windows, bo tego oczekuje Excel.</summary>
+    public static string Csv(IEnumerable<Purchase> items, CultureInfo? system = null)
     {
+        var culture = Lang.English ? system ?? CultureInfo.CurrentCulture : Lang.Culture;
+        var gap = Lang.English ? culture.TextInfo.ListSeparator : ";";
         static string Cell(string s)
         {
             s = s.ReplaceLineEndings(" ");
             if (s.Length > 0 && "=+-@".Contains(s[0])) s = "'" + s; // tekst nie może stać się formułą
             return "\"" + s.Replace("\"", "\"\"") + "\"";
         }
-        static string Num(decimal? d) => d?.ToString("0.00", CultureInfo.GetCultureInfo("pl-PL")) ?? "";
-        var sb = new StringBuilder("Nazwa;Grupa;Status;Data zakupu;Koszt;Inne koszty;Data sprzedaży;Cena sprzedaży;Zysk;Waluta;Gdzie kupione;Notatka\r\n");
+        string Num(decimal? d) => d?.ToString("0.00", culture) is { } n ? n.Contains(gap) ? Cell(n) : n : "";
+        var sb = new StringBuilder(T("Nazwa;Grupa;Status;Data zakupu;Koszt;Inne koszty;Data sprzedaży;Cena sprzedaży;Zysk;Waluta;Gdzie kupione;Notatka").Replace(";", gap)).Append("\r\n");
         foreach (var p in items)
-            sb.AppendJoin(';', Cell(p.DisplayName), Cell(p.Group), Cell(p.Status), p.Bought.ToString("yyyy-MM-dd"), Num(Amount.Parse(p.Cost)), Num(Amount.Parse(p.Extra)),
+            sb.AppendJoin(gap, Cell(p.DisplayName), Cell(p.Group), Cell(T(p.Status)), p.Bought.ToString("yyyy-MM-dd"), Num(Amount.Parse(p.Cost)), Num(Amount.Parse(p.Extra)),
                 p.IsSold ? p.Sold?.ToString("yyyy-MM-dd") : "", Num(p.Revenue), Num(p.Profit), Cell(p.Currency), Cell(p.Source), Cell(p.Note)).Append("\r\n");
         return sb.ToString();
     }

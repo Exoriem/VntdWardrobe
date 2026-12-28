@@ -18,16 +18,18 @@ public partial class MainWindow
     DateTime? cloudAt;
     string? cloudError;
 
-    bool CloudIsOn => settings.CloudName.Length > 0;
+    bool CloudIsOn => !replaced && settings.CloudName.Length > 0;
 
     void InitCloud()
     {
         cloudTimer.Tick += (_, _) => { if (!fileBusy) _ = CloudNow(); };
         // Zamykanie Windows nie może czekać na chmurę. Kopia zrobi się przy następnym uruchomieniu.
-        Application.Current.SessionEnding += (_, _) => cloudLetGo = true;
+        SessionEndingCancelEventHandler leaving = (_, _) => cloudLetGo = true;
+        Application.Current.SessionEnding += leaving;
+        Closed += (_, _) => Application.Current.SessionEnding -= leaving;
         SettingsPage.CloudOn += TurnCloudOn;
-        SettingsPage.CloudOff += () => { settings.CloudName = settings.CloudRoot = ""; cloudTimer.Stop(); (cloudWaiting, cloudAt, cloudError) = (false, null, null); SettingsPage.Save(); ShowCloud(); LookForClouds(); Say("Kopia w chmurze wyłączona. Zapisane kopie zostają na dysku."); };
-        SettingsPage.CloudNow += async () => { await CloudNow(); if (cloudError is null) Say("Kopia jest na dysku: " + settings.CloudName); };
+        SettingsPage.CloudOff += () => { settings.CloudName = settings.CloudRoot = ""; cloudTimer.Stop(); (cloudWaiting, cloudAt, cloudError) = (false, null, null); SettingsPage.Save(); ShowCloud(); LookForClouds(); Say(T("Kopia w chmurze wyłączona. Zapisane kopie zostają na dysku.")); };
+        SettingsPage.CloudNow += async () => { await CloudNow(); if (cloudError is null) Say(F($"Kopia jest na dysku: {T(settings.CloudName)}")); };
         SettingsPage.CloudLoad += ChooseCopy;
         SettingsPage.IsVisibleChanged += (_, _) => { if (SettingsPage.IsVisible) LookForClouds(); };
         ShowCloud();
@@ -63,7 +65,7 @@ public partial class MainWindow
         if (error is null) cloudAt = DateTime.Now;
         else
         {
-            if (cloudError is null) Say("Kopia w chmurze się nie udała. " + error); // tylko raz, a potem próbuje po cichu
+            if (cloudError is null) Say(T("Kopia w chmurze się nie udała. ") + error); // tylko raz, a potem próbuje po cichu
             cloudWaiting = true;
             cloudTimer.Interval = Retry;
             cloudTimer.Start();
@@ -74,17 +76,17 @@ public partial class MainWindow
 
     void ShowCloud()
     {
-        var text = !CloudIsOn ? "Wyłączona"
-            : cloudError is not null ? $"{settings.CloudName}: nie udało się. {cloudError}"
-            : cloudAt is { } at ? $"{settings.CloudName}: ostatnia kopia {When(at)}"
-            : $"{settings.CloudName}: pierwsza kopia za chwilę";
+        var text = !CloudIsOn ? T("Wyłączona")
+            : cloudError is not null ? F($"{T(settings.CloudName)}: nie udało się. {cloudError}")
+            : cloudAt is { } at ? F($"{T(settings.CloudName)}: ostatnia kopia {When(at)}")
+            : F($"{T(settings.CloudName)}: pierwsza kopia za chwilę");
         SettingsPage.ShowCloud(text, !CloudIsOn ? "Muted" : cloudError is null ? "Good" : "Danger");
         CloudButton.Visibility = CloudIsOn ? Visibility.Visible : Visibility.Collapsed;
         CloudButton.ToolTip = text;
         CloudButton.SetResourceReference(ForegroundProperty, cloudError is null ? "Muted" : "Danger");
     }
 
-    static string When(DateTime t) => t.Date == DateTime.Today ? $"dziś o {t:HH:mm}" : t.Date == DateTime.Today.AddDays(-1) ? $"wczoraj o {t:HH:mm}" : $"{t:dd.MM.yyyy} o {t:HH:mm}";
+    static string When(DateTime t) => t.Date == DateTime.Today ? F($"dziś o {t:HH:mm}") : t.Date == DateTime.Today.AddDays(-1) ? F($"wczoraj o {t:HH:mm}") : F($"{t:dd.MM.yyyy} o {t:HH:mm}");
 
     void CloudButton_Click(object s, RoutedEventArgs e)
     {
@@ -97,7 +99,7 @@ public partial class MainWindow
     {
         if (place is null)
         {
-            var d = new Microsoft.Win32.OpenFolderDialog { Title = "Folder, który sam wysyła się do chmury" };
+            var d = new Microsoft.Win32.OpenFolderDialog { Title = T("Folder, który sam wysyła się do chmury") };
             if (d.ShowDialog(this) != true) return;
             place = new(d.FolderName, d.FolderName);
         }
@@ -106,9 +108,9 @@ public partial class MainWindow
         ShowCloud();
         // Nowy komputer: kopia już czeka w chmurze.
         if (purchases.Count == 0 && (await Task.Run(() => Copies(place.Name, place.Folder))).FirstOrDefault() is { } last
-            && Dialog.Show(this, "Znaleziono kopię", $"W chmurze są dane zapisane {When(last.At)} ({last.Computer}). Wczytać je?", "Wczytaj", "Nie teraz")) { await LoadCopy(last, false); return; }
+            && Dialog.Show(this, T("Znaleziono kopię"), F($"W chmurze są dane zapisane {When(last.At)} ({last.Computer}). Wczytać je?"), T("Wczytaj"), T("Nie teraz"))) { await LoadCopy(last, false); return; }
         await CloudNow();
-        if (cloudError is null) Say("Kopia w chmurze włączona");
+        if (cloudError is null) Say(T("Kopia w chmurze włączona"));
     }
 
     static List<CloudCopy> Copies(string name, string root)
@@ -119,10 +121,10 @@ public partial class MainWindow
 
     async void ChooseCopy(FrameworkElement button)
     {
-        if (generating is not null) { Dialog.Show(this, "Trwa generowanie", "Poczekaj na koniec albo je przerwij, a potem przywróć kopię.", "OK", null); return; }
+        if (generating is not null) { Dialog.Show(this, T("Trwa generowanie"), T("Poczekaj na koniec albo je przerwij, a potem przywróć kopię."), "OK", null); return; }
         var (name, root) = (settings.CloudName, settings.CloudRoot);
         var copies = await Task.Run(() => Copies(name, root));
-        if (copies.Count == 0) { Say("Nie ma jeszcze żadnej kopii w chmurze"); return; }
+        if (copies.Count == 0) { Say(T("Nie ma jeszcze żadnej kopii w chmurze")); return; }
         var many = copies.Select(c => c.Computer).Distinct().Count() > 1;
         RowMenu.Open(button, m =>
         {
@@ -137,11 +139,11 @@ public partial class MainWindow
         var missing = 0;
         try
         {
-            Say("Pobieram kopię z chmury");
-            if (!await FileWork(() => missing = Cloud.Fetch(copy.File, file), "Nie udało się pobrać kopii") || !await LoadFrom(file, replace)) return;
+            Say(T("Pobieram kopię z chmury"));
+            if (!await FileWork(() => missing = Cloud.Fetch(copy.File, file), T("Nie udało się pobrać kopii")) || !await LoadFrom(file, replace)) return;
         }
         finally { try { File.Delete(file); } catch (Exception x) when (x is IOException or UnauthorizedAccessException) { } }
-        Dialog.Show(this, "Wczytano", $"Przedmioty w programie: {purchases.Count}." + (missing > 0 ? $"\n\nBrakuje zdjęć: {missing}. Program dysku mógł ich jeszcze nie pobrać, więc spróbuj ponownie za jakiś czas." : ""), "OK", null);
+        Dialog.Show(this, T("Wczytano"), F($"Przedmioty w programie: {purchases.Count}.") + (missing > 0 ? F($"\n\nBrakuje zdjęć: {missing}. Program dysku mógł ich jeszcze nie pobrać, więc spróbuj ponownie za jakiś czas.") : ""), "OK", null);
     }
 
     /// <summary>Przed zamknięciem dokańcza kopię, ale nie dłużej niż kilkanaście sekund.</summary>
@@ -154,7 +156,7 @@ public partial class MainWindow
         async void Finish()
         {
             cloudLeaving = true;
-            Say("Zapisuję kopię w chmurze i zaraz zamknę program");
+            Say(T("Zapisuję kopię w chmurze i zaraz zamknę program"));
             await Task.WhenAny(cloudWaiting ? CloudNow() : cloudRun, Task.Delay(12000));
             (cloudLetGo, cloudLeaving) = (true, false);
             Close();

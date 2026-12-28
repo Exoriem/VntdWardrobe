@@ -168,7 +168,7 @@ public class ProfitChart : Drawn
                 dc.DrawRoundedRectangle(profit > 0 ? Main : Bad, null, new Rect(x, profit > 0 ? zero - size : zero, bar, size), 4, 4);
                 dc.Pop();
             }
-            var label = Write(month.ToString("MMM", CultureInfo.GetCultureInfo("pl-PL")), 12, on ? Ink : Quiet);
+            var label = Write(month.ToString("MMM", Lang.Culture), 12, on ? Ink : Quiet);
             dc.DrawText(label, new Point(i * slot + (slot - label.Width) / 2, h - 18));
             if (!on || (empty && hover < 0)) continue;
             var value = Write(Amount.Signed(profit, currency), 13, Ink, true);
@@ -177,7 +177,7 @@ public class ProfitChart : Drawn
         }
         if (empty && hover < 0)
         {
-            var text = Write("Tu pojawi się zysk z kolejnych miesięcy", 13, Quiet);
+            var text = Write(T("Tu pojawi się zysk z kolejnych miesięcy"), 13, Quiet);
             dc.DrawText(text, new Point((w - text.Width) / 2, (h - 24 - text.Height) / 2));
         }
     }

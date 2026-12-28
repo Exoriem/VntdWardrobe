@@ -25,8 +25,8 @@ public static class Photos
         {
             var ext = Path.GetExtension(source).ToLowerInvariant();
             throw new InvalidOperationException(ext is ".heic" or ".heif" or ".avif" or ".webp"
-                ? $"Windows nie potrafi otworzyć {Path.GetFileName(source)}. Zainstaluj ze sklepu Microsoft „Rozszerzenia obrazu HEIF” (i HEVC) albo zapisz zdjęcie jako JPG."
-                : $"Nie udało się odczytać zdjęcia {Path.GetFileName(source)}.");
+                ? F($"Windows nie potrafi otworzyć {Path.GetFileName(source)}. Zainstaluj ze sklepu Microsoft „Rozszerzenia obrazu HEIF” (i HEVC) albo zapisz zdjęcie jako JPG.")
+                : F($"Nie udało się odczytać zdjęcia {Path.GetFileName(source)}."));
         }
         return Import(Upright(frame), folder);
     }

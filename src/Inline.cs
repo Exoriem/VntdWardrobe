@@ -96,7 +96,7 @@ public class InlineName : InlineEdit
     {
         HorizontalAlignment = HorizontalAlignment.Left;
         Cursor = Cursors.IBeam;
-        ToolTip = "Kliknij, aby zmienić nazwę";
+        ToolTip = T("Kliknij, aby zmienić nazwę");
         pencil.SetResourceReference(TextBlock.FontFamilyProperty, "Icons");
         pencil.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
         DockPanel.SetDock(pencil, Dock.Right);
@@ -109,7 +109,7 @@ public class InlineName : InlineEdit
 
     protected override TextBox Make(Purchase p)
     {
-        var box = Field(p, nameof(Purchase.Name), p.DisplayName, "Zmiana nazwy");
+        var box = Field(p, nameof(Purchase.Name), p.DisplayName, T("Zmiana nazwy"));
         // Nazwa wzięta z tytułu ogłoszenia też jest do poprawienia, a nie do wpisania od zera.
         if (string.IsNullOrWhiteSpace(p.Name) && !string.IsNullOrWhiteSpace(p.Card?.Title)) box.Text = p.Card.Title;
         // Ujemny margines sprawia, że tekst zostaje w tym samym miejscu, a wiersz nie skacze.
@@ -147,13 +147,13 @@ public class InlineSale : InlineEdit
     void Update()
     {
         Cursor = Sold ? Cursors.IBeam : null;
-        ToolTip = Sold ? "Kliknij, aby wpisać cenę sprzedaży" : null;
+        ToolTip = Sold ? T("Kliknij, aby wpisać cenę sprzedaży") : null;
         if (!Sold) frame.Visibility = Visibility.Collapsed;
     }
 
     protected override TextBox Make(Purchase p)
     {
-        var box = Field(p, nameof(Purchase.SoldPrice), "Cena, " + p.Currency, "Cena sprzedaży na liście");
+        var box = Field(p, nameof(Purchase.SoldPrice), F($"Cena, {p.Currency}"), T("Cena sprzedaży na liście"));
         (box.Margin, box.Width, box.VerticalAlignment) = (new Thickness(-9, 0, 0, 0), 100, VerticalAlignment.Center);
         return box;
     }
@@ -186,7 +186,7 @@ public class GroupChip : Border
         BorderThickness = new Thickness(1);
         MaxWidth = 170;
         Cursor = Cursors.Hand;
-        ToolTip = "Kliknij, aby zmienić grupę";
+        ToolTip = T("Kliknij, aby zmienić grupę");
         SetResourceReference(BackgroundProperty, "Bg");
         BorderBrush = System.Windows.Media.Brushes.Transparent;
         Child = new DockPanel { Children = { badge, text } };
@@ -205,6 +205,6 @@ public class GroupChip : Border
         badge.Update();
         text.Text = new GroupItem(Group ?? "").Text;
         text.SetResourceReference(TextBlock.ForegroundProperty, GroupColors.Peek(Group ?? ""));
-        AutomationProperties.SetName(this, "Grupa: " + text.Text);
+        AutomationProperties.SetName(this, F($"Grupa: {text.Text}"));
     }
 }

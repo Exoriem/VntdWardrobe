@@ -183,7 +183,7 @@ public class Storage
         return dir;
     }
 
-    public AppSettings LoadSettings() => Read<AppSettings>(SettingsFile) ?? new AppSettings();
+    public AppSettings LoadSettings() => Read<AppSettings>(SettingsFile) ?? AppSettings.First(Lang.Detect(System.Globalization.CultureInfo.CurrentUICulture), System.Globalization.RegionInfo.CurrentRegion.TwoLetterISORegionName);
     public void SaveSettings(AppSettings s) => Write(SettingsFile, s);
 
     public List<Listing> LoadListings() =>
@@ -213,7 +213,7 @@ public class Storage
         {
             ZipArchive archive;
             try { archive = ZipFile.OpenRead(zipFile); }
-            catch (InvalidDataException) { throw new InvalidDataException("To nie jest plik zapisany w tym programie albo jest uszkodzony. Nic nie zostało zmienione."); }
+            catch (InvalidDataException) { throw new InvalidDataException(T("To nie jest plik zapisany w tym programie albo jest uszkodzony. Nic nie zostało zmienione.")); }
             using (var zip = archive)
                 foreach (var f in zip.Entries.Where(f => Allowed.IsMatch(f.FullName)))
                 {
@@ -223,13 +223,13 @@ public class Storage
                 }
             var file = new Storage(tmp);
             var (listings, purchases) = (file.LoadListings(), file.LoadPurchases());
-            if (listings.Count + purchases.Count == 0) throw new InvalidDataException("W tym pliku nie ma ogłoszeń ani towaru z tego programu.");
+            if (listings.Count + purchases.Count == 0) throw new InvalidDataException(T("W tym pliku nie ma ogłoszeń ani towaru z tego programu."));
             static bool Plain(string name) => Path.GetFileName(name) == name;
             if (listings.Count != Directory.GetFiles(file.ItemsDir, "listing.json", SearchOption.AllDirectories).Length
                 || purchases.Count != Directory.GetFiles(file.StockDir, "towar.json", SearchOption.AllDirectories).Length
                 || !listings.All(l => File.Exists(Path.Combine(file.FolderOf(l), "listing.json")) && l.Photos.All(Plain))
                 || !purchases.All(p => File.Exists(Path.Combine(file.FolderOf(p), "towar.json")) && Plain(p.Photo)))
-                throw new InvalidDataException("Plik jest uszkodzony. Nic nie zostało zmienione.");
+                throw new InvalidDataException(T("Plik jest uszkodzony. Nic nie zostało zmienione."));
 
             if (Directory.EnumerateDirectories(ItemsDir).Concat(Directory.EnumerateDirectories(StockDir)).Any())
             {

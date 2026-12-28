@@ -54,9 +54,9 @@ public class Listing : Observable
     /// <summary>Zakup, do którego należy ta karta.</summary>
     [JsonIgnore] public Purchase? Owner { get; set { Set(ref field, value); Raise(nameof(DisplayTitle)); } }
 
-    [JsonIgnore] public string DisplayTitle => !string.IsNullOrWhiteSpace(Title) ? Title : Owner?.DisplayName ?? "Przedmiot bez nazwy";
+    [JsonIgnore] public string DisplayTitle => !string.IsNullOrWhiteSpace(Title) ? Title : Owner?.DisplayName ?? T("Przedmiot bez nazwy");
     public void RaiseTitle() => Raise(nameof(DisplayTitle));
-    [JsonIgnore] public string DisplayPrice => string.IsNullOrWhiteSpace(Price) ? "bez ceny" : $"{Price} {Currency}";
+    [JsonIgnore] public string DisplayPrice => string.IsNullOrWhiteSpace(Price) ? T("bez ceny") : Amount.With(Price, Currency);
 
     /// <summary>Opis dokładnie w takiej postaci, w jakiej trafia do Vinted.</summary>
     [JsonIgnore]
@@ -110,6 +110,8 @@ public class AppSettings
     public string Footer { get; set; } = "";
     public string ExtraInstructions { get; set; } = "";
 
+    /// <summary>Język programu: „pl” albo „en”. Pusty tylko w ustawieniach ze starszej wersji.</summary>
+    public string UiLanguage { get; set; } = "";
     public string Theme { get; set; } = "Morski";
     public int StaleDays { get; set; } = 30;
     public string DefaultExtraCost { get; set; } = "";
@@ -129,6 +131,16 @@ public class AppSettings
     /// <summary>Nazwa dysku w chmurze, na który idzie automatyczna kopia. Pusta, gdy wyłączona.</summary>
     public string CloudName { get; set; } = "";
     public string CloudRoot { get; set; } = "";
+
+    /// <summary>Ustawienia pierwszego uruchomienia. Po angielsku rynek i język ogłoszeń idą za krajem z Windows.</summary>
+    public static AppSettings First(string language, string region)
+    {
+        var s = new AppSettings { UiLanguage = language };
+        if (language == "pl") return s;
+        var market = MarketInfo.All.FirstOrDefault(m => m.Region == region) ?? MarketInfo.All[^1];
+        (s.Market, s.Language) = (market.Name, market.Language);
+        return s;
+    }
 
     public GroupLook Look() => new([.. Groups], [.. GroupOrder], new(GroupColors), new(GroupIcons));
 
@@ -155,16 +167,18 @@ public class AppSettings
     [JsonIgnore] public MarketInfo MarketInfo => MarketInfo.All.FirstOrDefault(m => m.Name == Market) ?? MarketInfo.All[0];
 }
 
-public record MarketInfo(string Name, string Domain, string Currency)
+/// <param name="Region">Kod kraju w Windows.</param>
+/// <param name="Language">Język, w którym się tam wystawia.</param>
+public record MarketInfo(string Name, string Domain, string Currency, string Region, string Language)
 {
-    public override string ToString() => Name;
+    public override string ToString() => T(Name);
     public static readonly MarketInfo[] All =
     [
-        new("Polska (vinted.pl, zł)", "www.vinted.pl", "zł"),
-        new("Niemcy (vinted.de, €)", "www.vinted.de", "€"),
-        new("Francja (vinted.fr, €)", "www.vinted.fr", "€"),
-        new("Czechy (vinted.cz, Kč)", "www.vinted.cz", "Kč"),
-        new("Wielka Brytania (vinted.co.uk, £)", "www.vinted.co.uk", "£"),
+        new("Polska (vinted.pl, zł)", "www.vinted.pl", "zł", "PL", "polski"),
+        new("Niemcy (vinted.de, €)", "www.vinted.de", "€", "DE", "niemiecki"),
+        new("Francja (vinted.fr, €)", "www.vinted.fr", "€", "FR", "francuski"),
+        new("Czechy (vinted.cz, Kč)", "www.vinted.cz", "Kč", "CZ", "czeski"),
+        new("Wielka Brytania (vinted.co.uk, £)", "www.vinted.co.uk", "£", "GB", "angielski"),
     ];
 }
 
@@ -190,6 +204,6 @@ public record ProviderInfo(string Id, string Name, string DefaultModel, string[]
             "Dowolny serwer zgodny z OpenAI Chat Completions. Podaj adres i nazwę modelu, który widzi obrazy. Lokalna Ollama nie wymaga klucza. Bez wyszukiwania w internecie.", false),
     ];
 
-    public override string ToString() => Name;
+    public override string ToString() => T(Name);
     public static ProviderInfo Get(string id) => All.FirstOrDefault(p => p.Id == id) ?? All[0];
 }

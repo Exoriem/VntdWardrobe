@@ -40,6 +40,8 @@ public partial class MainWindow : Window
     {
         this.storage = storage;
         settings = storage.LoadSettings();
+        if (settings.UiLanguage.Length == 0) settings.UiLanguage = Lang.Detect(System.Globalization.CultureInfo.CurrentUICulture);
+        Lang.Use(settings.UiLanguage);
         Cover.Storage = storage;
         Theme.Apply(settings.Theme);
         GroupColors.Chosen = settings.GroupColors ??= [];
@@ -78,6 +80,7 @@ public partial class MainWindow : Window
         foreach (var x in unsaved) MarkDirty(x);
         SettingsPage.Init(settings, storage);
         SettingsPage.Closed += () => ShowMain();
+        SettingsPage.LanguagePicked += code => Dispatcher.BeginInvoke(() => ChangeLanguage(code)); // lista musi się najpierw zamknąć
         StockPage.LookChanged += () => { history.TouchLook(); CloudSoon(); };
         purchases.CollectionChanged += (_, _) => CloudSoon();
         ShowPin();
@@ -108,9 +111,9 @@ public partial class MainWindow : Window
         StockPage.MenuOpened += (m, p) =>
         {
             if (p.Card is not { } l) return;
-            if (p.Status == Purchase.InStock) m.Add("Wystaw na Vinted", "\uE8A7", (_, _) => Publish(l));
-            m.Add("Kopiuj całe ogłoszenie", "\uE8C8", (_, _) => CopyAll(l));
-            m.Add("Folder ze zdjęciami", "\uE8B9", (_, _) => OpenFolder(l));
+            if (p.Status == Purchase.InStock) m.Add(T("Wystaw na Vinted"), "\uE8A7", (_, _) => Publish(l));
+            m.Add(T("Kopiuj całe ogłoszenie"), "\uE8C8", (_, _) => CopyAll(l));
+            m.Add(T("Folder ze zdjęciami"), "\uE8B9", (_, _) => OpenFolder(l));
         };
         SettingsPage.SaveFile += () => SaveFile_Click(this, new RoutedEventArgs());
         SettingsPage.LoadFile += () => LoadFile_Click(this, new RoutedEventArgs());
@@ -120,15 +123,16 @@ public partial class MainWindow : Window
         toastTimer.Tick += (_, _) => { toastTimer.Stop(); Snack.Visibility = Visibility.Collapsed; };
         Closing += (_, e) =>
         {
+            if (replaced) return;
             if (fileBusy) { e.Cancel = true; return; }
             if (Photos.Busy)
             {
                 e.Cancel = true;
-                Say("Kończę wczytywać zdjęcia i zaraz zamknę program");
+                Say(T("Kończę wczytywać zdjęcia i zaraz zamknę program"));
                 Photos.Idle().ContinueWith(_ => Dispatcher.BeginInvoke(Close));
                 return;
             }
-            if (generating is not null && !Dialog.Show(this, "Trwa generowanie", "Zamknięcie programu przerwie tworzenie ogłoszenia.", "Zamknij", "Zostań")) { e.Cancel = true; return; }
+            if (generating is not null && !Dialog.Show(this, T("Trwa generowanie"), T("Zamknięcie programu przerwie tworzenie ogłoszenia."), T("Zamknij"), T("Zostań"))) { e.Cancel = true; return; }
             cts?.Cancel();
             CommitField();
             Flush();
@@ -200,7 +204,7 @@ public partial class MainWindow : Window
         foreach (var l in dirty.ToList())
         {
             try { if (l is Purchase p) storage.Save(p); else storage.Save((Listing)l); dirty.Remove(l); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Say("Nie udało się zapisać: " + e.Message); saveTimer.Start(); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Say(T("Nie udało się zapisać: ") + e.Message); saveTimer.Start(); }
         }
     }
 
@@ -255,14 +259,14 @@ public partial class MainWindow : Window
         settings.OnTop = !settings.OnTop;
         ShowPin();
         SettingsPage.Save();
-        Say(settings.OnTop ? "Program zostaje na wierzchu innych okien" : "Program nie jest już na wierzchu");
+        Say(settings.OnTop ? T("Program zostaje na wierzchu innych okien") : T("Program nie jest już na wierzchu"));
     }
 
     void ShowPin()
     {
         Topmost = settings.OnTop;
         PinButton.Content = settings.OnTop ? "\uE840" : "\uE718";
-        PinButton.ToolTip = settings.OnTop ? "Odepnij okno" : "Trzymaj okno zawsze na wierzchu";
+        PinButton.ToolTip = settings.OnTop ? T("Odepnij okno") : T("Trzymaj okno zawsze na wierzchu");
         PinButton.SetResourceReference(ForegroundProperty, settings.OnTop ? "Accent" : "Text");
     }
 
@@ -291,7 +295,7 @@ public partial class MainWindow : Window
     {
         var rows = StockPage.Order;
         var at = card is null ? -1 : rows.IndexOf(card);
-        CardPlace.Text = at < 0 ? "" : $"{at + 1} z {rows.Count}";
+        CardPlace.Text = at < 0 ? "" : F($"{at + 1} z {rows.Count}");
         PrevButton.IsEnabled = at > 0;
         NextButton.IsEnabled = at >= 0 && at < rows.Count - 1;
     }
@@ -320,8 +324,8 @@ public partial class MainWindow : Window
     {
         history.Commit();
         void Show(MenuItem m, string name, string? what) { m.IsEnabled = what is not null; m.Header = what is null ? name : $"{name}: {what.Replace("_", "__")}"; }
-        Show(UndoItem, "_Cofnij", history.UndoText);
-        Show(RedoItem, "_Przywróć", history.RedoText);
+        Show(UndoItem, T("_Cofnij"), history.UndoText);
+        Show(RedoItem, T("_Przywróć"), history.RedoText);
     }
 
     void MenuUndo_Click(object s, RoutedEventArgs e) => Undo(true);
@@ -331,10 +335,10 @@ public partial class MainWindow : Window
     void MenuData_Click(object s, RoutedEventArgs e) => Open(storage.Root);
     void MenuExit_Click(object s, RoutedEventArgs e) => Close();
     void MenuAbout_Click(object s, RoutedEventArgs e) => new AboutWindow(this).ShowDialog();
-    void MenuKeys_Click(object s, RoutedEventArgs e) => Dialog.Keys(this, "Skróty klawiszowe",
-        ("Ctrl N", "Nowy przedmiot"), ("Ctrl Z", "Cofnij zmianę"), ("Ctrl Y", "Przywróć cofniętą zmianę"), ("Ctrl F", "Szukaj w towarze"), ("Ctrl V", "Wklej zdjęcie"), ("Enter", "Dodaj wpisany przedmiot"),
-        ("Ctrl klik", "Zaznacz kolejny przedmiot"), ("Shift klik", "Zaznacz wszystkie po drodze"), ("Ctrl A", "Zaznacz całą listę"), ("Delete", "Usuń zaznaczone"), ("Esc", "Wróć do listy albo odznacz"),
-        ("Ctrl S", "Zapisz do pliku"), ("Ctrl O", "Wczytaj z pliku"), ("F1", "Ta lista"));
+    void MenuKeys_Click(object s, RoutedEventArgs e) => Dialog.Keys(this, T("Skróty klawiszowe"),
+        ("Ctrl N", T("Nowy przedmiot")), ("Ctrl Z", T("Cofnij zmianę")), ("Ctrl Y", T("Przywróć cofniętą zmianę")), ("Ctrl F", T("Szukaj w towarze")), ("Ctrl V", T("Wklej zdjęcie")), ("Enter", T("Dodaj wpisany przedmiot")),
+        (T("Ctrl klik"), T("Zaznacz kolejny przedmiot")), (T("Shift klik"), T("Zaznacz wszystkie po drodze")), ("Ctrl A", T("Zaznacz całą listę")), ("Delete", T("Usuń zaznaczone")), ("Esc", T("Wróć do listy albo odznacz")),
+        ("Ctrl S", T("Zapisz do pliku")), ("Ctrl O", T("Wczytaj z pliku")), ("F1", T("Ta lista")));
 
     // ---------- Cofanie ----------
 
@@ -358,7 +362,7 @@ public partial class MainWindow : Window
             ShowPlace();
         }
         if (Keyboard.FocusedElement is TextBox box) box.CaretIndex = box.Text.Length;
-        Say(failed is not null ? "Nie udało się: " + failed : done is null ? back ? "Nie ma już czego cofnąć" : "Nie ma czego przywrócić" : (back ? "Cofnięto: " : "Przywrócono: ") + done);
+        Say(failed is not null ? T("Nie udało się: ") + failed : done is null ? back ? T("Nie ma już czego cofnąć") : T("Nie ma czego przywrócić") : (back ? T("Cofnięto: ") : T("Przywrócono: ")) + done);
     }
 
     /// <summary>Pola spoza przedmiotów, np. wyszukiwarka i ustawienia, mają zwykłe cofanie tekstu.</summary>
@@ -386,13 +390,13 @@ public partial class MainWindow : Window
     void ShowDealSum()
     {
         if (current is not { Owner: { } p } l) return;
-        CardInfoText.Text = p.Meta + (p.IsSold ? p.Days == 0 ? ", sprzedane od razu" : $", sprzedane po {p.Days} dn." : $", {p.ResultNote}");
+        CardInfoText.Text = p.Meta + (p.IsSold ? p.Days == 0 ? T(", sprzedane od razu") : F($", sprzedane po {p.Days} dn.") : $", {p.ResultNote}");
         var planned = l.Currency == p.Currency ? Amount.Parse(l.Price) - p.Paid : null;
         var sum = p.IsSold ? p.Profit : planned;
         DealSum.Text = sum is { } v ? Amount.Signed(v, p.Currency) : "";
         DealSum.SetResourceReference(TextBlock.ForegroundProperty, sum < 0 ? "Danger" : p.IsSold ? "Good" : "Text");
-        DealNote.Text = p.IsSold ? p.Paid is null ? "Popraw koszt" : p.Revenue is null ? "Wpisz, za ile sprzedane" : ""
-            : sum is not null ? "przy tej cenie" : p.Paid is null ? "Popraw koszt" : "Wpisz cenę";
+        DealNote.Text = p.IsSold ? p.Paid is null ? T("Popraw koszt") : p.Revenue is null ? T("Wpisz, za ile sprzedane") : ""
+            : sum is not null ? T("przy tej cenie") : p.Paid is null ? T("Popraw koszt") : T("Wpisz cenę");
     }
 
     bool HasKey => settings.Provider == "custom" || settings.For(settings.Provider).EncryptedKey.Length > 0;
@@ -410,9 +414,9 @@ public partial class MainWindow : Window
     void DeletePurchases(List<Purchase> gone)
     {
         var one = gone.Count == 1;
-        if (!Dialog.Show(this, one ? "Usunąć ten przedmiot?" : $"Usunąć zaznaczone przedmioty ({gone.Count})?",
-            (one ? $"„{gone[0].DisplayName}” zniknie z towaru i podliczeń razem z ogłoszeniem i kopiami zdjęć." : "Znikną z towaru i podliczeń razem z ogłoszeniami i kopiami zdjęć.")
-            + " Cofniesz to przez Ctrl+Z, dopóki nie zamkniesz programu.", "Usuń", "Anuluj")) return;
+        if (!Dialog.Show(this, one ? T("Usunąć ten przedmiot?") : F($"Usunąć zaznaczone przedmioty ({gone.Count})?"),
+            (one ? F($"„{gone[0].DisplayName}” zniknie z towaru i podliczeń razem z ogłoszeniem i kopiami zdjęć.") : T("Znikną z towaru i podliczeń razem z ogłoszeniami i kopiami zdjęć."))
+            + T(" Cofniesz to przez Ctrl+Z, dopóki nie zamkniesz programu."), T("Usuń"), T("Anuluj"))) return;
         if (generating is not null && gone.Exists(p => p.Card == generating)) cts?.Cancel();
         history.Removing(gone);
         string? error = null;
@@ -438,11 +442,11 @@ public partial class MainWindow : Window
             if (l is not null) { all.Remove(l); dirty.Remove(l); }
             done++;
         }
-        if (done == 0) { Say("Nie udało się usunąć: " + error); return; }
+        if (done == 0) { Say(T("Nie udało się usunąć: ") + error); return; }
         card = null;
         Select(null);
         StockPage.Refresh(true);
-        SayUndoable((one ? "Usunięto przedmiot" : $"Usunięto przedmioty: {done}") + (error is null ? "" : $". Nie udało się: {gone.Count - done}"));
+        SayUndoable((one ? T("Usunięto przedmiot") : F($"Usunięto przedmioty: {done}")) + (error is null ? "" : F($". Nie udało się: {gone.Count - done}")));
     }
 
     // ---------- Zapis do pliku i wczytywanie ----------
@@ -481,17 +485,17 @@ public partial class MainWindow : Window
         CommitField();
         Flush();
         if (dirty.Count == 0) return true;
-        Dialog.Show(this, "Nie udało się zapisać zmian", "Dysk może być pełny lub zablokowany. Spróbuj ponownie za chwilę.", "OK", null);
+        Dialog.Show(this, T("Nie udało się zapisać zmian"), T("Dysk może być pełny lub zablokowany. Spróbuj ponownie za chwilę."), "OK", null);
         return false;
     }
 
     async void SaveFile_Click(object s, RoutedEventArgs e)
     {
-        if (purchases.Count == 0) { Dialog.Show(this, "Nie ma czego zapisać", "Nie masz jeszcze żadnych przedmiotów.", "OK", null); return; }
-        var d = new Microsoft.Win32.SaveFileDialog { Title = "Zapisz do pliku", Filter = "Plik Vntd Wardrobe (ZIP)|*.zip", FileName = $"vntd-wardrobe-{DateTime.Today:yyyy-MM-dd}.zip" };
+        if (purchases.Count == 0) { Dialog.Show(this, T("Nie ma czego zapisać"), T("Nie masz jeszcze żadnych przedmiotów."), "OK", null); return; }
+        var d = new Microsoft.Win32.SaveFileDialog { Title = T("Zapisz do pliku"), Filter = T("Plik Vntd Wardrobe (ZIP)|*.zip"), FileName = $"vntd-wardrobe-{DateTime.Today:yyyy-MM-dd}.zip" };
         if (d.ShowDialog(this) != true) return;
         if (await SaveTo(d.FileName))
-            Dialog.Show(this, "Zapisano", $"Przedmioty: {purchases.Count}. Plik zawiera też ogłoszenia, zdjęcia i wygląd grup, ale bez ustawień i klucza API.\n\n{d.FileName}", "OK", null);
+            Dialog.Show(this, T("Zapisano"), F($"Przedmioty: {purchases.Count}. Plik zawiera też ogłoszenia, zdjęcia i wygląd grup, ale bez ustawień i klucza API.\n\n{d.FileName}"), "OK", null);
     }
 
     async Task<bool> SaveTo(string file)
@@ -499,21 +503,21 @@ public partial class MainWindow : Window
         await Photos.Idle();
         if (!SaveAll()) return false;
         var look = settings.Look();
-        return await FileWork(() => storage.Backup(file, look), "Nie udało się zapisać pliku");
+        return await FileWork(() => storage.Backup(file, look), T("Nie udało się zapisać pliku"));
     }
 
     async void LoadFile_Click(object s, RoutedEventArgs e)
     {
-        if (generating is not null) { Dialog.Show(this, "Trwa generowanie", "Poczekaj na koniec albo je przerwij, a potem wczytaj plik.", "OK", null); return; }
-        var d = new Microsoft.Win32.OpenFileDialog { Title = "Wczytaj z pliku", Filter = "Plik Vntd Wardrobe (ZIP)|*.zip" };
+        if (generating is not null) { Dialog.Show(this, T("Trwa generowanie"), T("Poczekaj na koniec albo je przerwij, a potem wczytaj plik."), "OK", null); return; }
+        var d = new Microsoft.Win32.OpenFileDialog { Title = T("Wczytaj z pliku"), Filter = T("Plik Vntd Wardrobe (ZIP)|*.zip") };
         if (d.ShowDialog(this) != true) return;
         if (AskHow() is not { } add || !await LoadFrom(d.FileName, !add)) return;
-        Dialog.Show(this, "Wczytano", $"Przedmioty w programie: {purchases.Count}.", "OK", null);
+        Dialog.Show(this, T("Wczytano"), F($"Przedmioty w programie: {purchases.Count}."), "OK", null);
     }
 
     /// <summary>true dołącza, false zastępuje wszystko, null to rezygnacja.</summary>
-    bool? AskHow() => purchases.Count == 0 ? true : Dialog.Choose(this, "Jak wczytać te dane?",
-        "Dołącz: obecne przedmioty zostaną, a te same będą w wersji z kopii.\n\nZastąp wszystko: zostanie tylko to, co jest w kopii.\n\nProgram najpierw zachowa obecne dane w folderze „kopie”.", "Dołącz", "Zastąp wszystko");
+    bool? AskHow() => purchases.Count == 0 ? true : Dialog.Choose(this, T("Jak wczytać te dane?"),
+        T("Dołącz: obecne przedmioty zostaną, a te same będą w wersji z kopii.\n\nZastąp wszystko: zostanie tylko to, co jest w kopii.\n\nProgram najpierw zachowa obecne dane w folderze „kopie”."), T("Dołącz"), T("Zastąp wszystko"));
 
     async Task<bool> LoadFrom(string file, bool replace)
     {
@@ -522,7 +526,7 @@ public partial class MainWindow : Window
         if (!SaveAll()) return false;
         StockPage.ResetDraft();
         var (now, look) = (settings.Look(), (GroupLook?)null);
-        if (!await FileWork(() => { storage.Restore(file, replace, now); look = Storage.LookIn(file); }, "Nie udało się wczytać pliku")) return false;
+        if (!await FileWork(() => { storage.Restore(file, replace, now); look = Storage.LookIn(file); }, T("Nie udało się wczytać pliku"))) return false;
         if (look is not null) settings.Take(look, replace);
         else if (replace) settings.Groups.Clear(); // starszy plik: zostają tylko grupy jego przedmiotów
         Reload();
@@ -558,8 +562,8 @@ public partial class MainWindow : Window
     {
         var d = new Microsoft.Win32.OpenFileDialog
         {
-            Multiselect = many, Title = "Wybierz zdjęcia",
-            Filter = "Zdjęcia|" + string.Join(";", Photos.Extensions.Select(x => "*" + x)),
+            Multiselect = many, Title = T("Wybierz zdjęcia"),
+            Filter = T("Zdjęcia|") + string.Join(";", Photos.Extensions.Select(x => "*" + x)),
         };
         return d.ShowDialog(owner) == true ? d.FileNames : null;
     }
@@ -572,12 +576,12 @@ public partial class MainWindow : Window
 
     async Task Load(string[] files, Listing l)
     {
-        if (files.Length > 1) Say($"Wczytuję zdjęcia: {files.Length}");
+        if (files.Length > 1) Say(F($"Wczytuję zdjęcia: {files.Length}"));
         var (added, errors) = await Photos.ImportAll(files, storage.PhotosOf(l));
         // Przedmiot usunięty w trakcie jest już w koszu, więc zostały po nim tylko te nowe pliki.
         if (!all.Contains(l)) { storage.Drop(l); return; }
         foreach (var f in added) if (File.Exists(storage.PhotoPath(l, f))) l.Photos.Add(f);
-        if (added.Count > 0 && files.Length > 1) Say($"Dodano zdjęcia: {added.Count}");
+        if (added.Count > 0 && files.Length > 1) Say(F($"Dodano zdjęcia: {added.Count}"));
         if (errors.Count > 0) ShowNotice(l, string.Join("\n", errors), true, false);
     }
 
@@ -592,7 +596,7 @@ public partial class MainWindow : Window
     {
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         e.Effects = InSettings ? DragDropEffects.None : DragDropEffects.Copy;
-        DropText.Text = card is null ? "Upuść zdjęcia nowego przedmiotu" : "Upuść, aby dodać do tego przedmiotu";
+        DropText.Text = card is null ? T("Upuść zdjęcia nowego przedmiotu") : T("Upuść, aby dodać do tego przedmiotu");
         DropHint.Visibility = InSettings ? Visibility.Collapsed : Visibility.Visible;
         e.Handled = true;
     }
@@ -602,7 +606,7 @@ public partial class MainWindow : Window
         DropHint.Visibility = Visibility.Collapsed;
         if (InSettings || !e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         var files = ImageFiles(e.Data);
-        if (files.Length == 0) { Say("To nie są zdjęcia"); return; }
+        if (files.Length == 0) { Say(T("To nie są zdjęcia")); return; }
         if (card is null) StockPage.AddFiles(files); else Import(files);
     }
 
@@ -643,7 +647,7 @@ public partial class MainWindow : Window
                 e.Handled = true;
             }
         }
-        catch (Exception x) when (x is COMException or IOException) { Say("Nie udało się wkleić zdjęcia"); }
+        catch (Exception x) when (x is COMException or IOException) { Say(T("Nie udało się wkleić zdjęcia")); }
     }
 
     static bool InOpenList()
@@ -662,7 +666,7 @@ public partial class MainWindow : Window
         heroFile = file ?? l?.Photos.FirstOrDefault();
         Hero.Visibility = heroFile is null ? Visibility.Collapsed : Visibility.Visible;
         if (l is null || heroFile is null) { heroPath = null; HeroBrush.ImageSource = null; return; }
-        HeroText.Text = $"{l.Photos.IndexOf(heroFile) + 1} z {l.Photos.Count}";
+        HeroText.Text = F($"{l.Photos.IndexOf(heroFile) + 1} z {l.Photos.Count}");
         var path = storage.PhotoPath(l, heroFile);
         if (path == heroPath) return;
         heroPath = path;
@@ -682,7 +686,7 @@ public partial class MainWindow : Window
         var f = PhotoOf(s);
         current!.Photos.Remove(f);
         try { storage.TrashPhoto(current, f); } catch (Exception x) when (x is IOException or UnauthorizedAccessException) { }
-        SayUndoable("Usunięto zdjęcie");
+        SayUndoable(T("Usunięto zdjęcie"));
     }
 
     void MovePhoto(string file, int to)
@@ -711,9 +715,9 @@ public partial class MainWindow : Window
 
     bool ReadyToGenerate(Listing l)
     {
-        if (l.Photos.Count == 0) { ShowNotice(l, "Dodaj przynajmniej jedno zdjęcie. Najlepiej przód, tył, metkę i ewentualne wady.", true, false); return false; }
+        if (l.Photos.Count == 0) { ShowNotice(l, T("Dodaj przynajmniej jedno zdjęcie. Najlepiej przód, tył, metkę i ewentualne wady."), true, false); return false; }
         return (l.Description.Length == 0 && (l.Title.Length == 0 || l.Title == ledger.Of(l)?.Name))
-            || Dialog.Show(this, "Wygenerować od nowa?", "Obecny tytuł, opis, cena i szczegóły zostaną zastąpione nową wersją.", "Wygeneruj", "Anuluj");
+            || Dialog.Show(this, T("Wygenerować od nowa?"), T("Obecny tytuł, opis, cena i szczegóły zostaną zastąpione nową wersją."), T("Wygeneruj"), T("Anuluj"));
     }
 
     async void Generate_Click(object s, RoutedEventArgs e)
@@ -722,13 +726,13 @@ public partial class MainWindow : Window
         if (current is not { } l) return;
         if (!HasKey)
         {
-            ShowNotice(l, $"Aby generować jednym kliknięciem, połącz {ProviderInfo.Get(settings.Provider).Name} w Ustawieniach. Bez klucza możesz użyć czatu w przeglądarce.", false, true);
+            ShowNotice(l, F($"Aby generować jednym kliknięciem, połącz {T(ProviderInfo.Get(settings.Provider).Name)} w Ustawieniach. Bez klucza możesz użyć czatu w przeglądarce."), false, true);
             return;
         }
         if (!ReadyToGenerate(l)) return;
 
         generating = l;
-        progressStatus = $"{settings.For(settings.Provider).Model} ogląda zdjęcia i ustala cenę.";
+        progressStatus = F($"{settings.For(settings.Provider).Model} ogląda zdjęcia i ustala cenę.");
         elapsed.Restart();
         progressTimer.Start();
         cts = new CancellationTokenSource();
@@ -737,7 +741,7 @@ public partial class MainWindow : Window
         try
         {
             var paths = l.Photos.Select(p => storage.PhotoPath(l, p)).Where(File.Exists).Take(settings.MaxPhotos).ToList();
-            if (paths.Count == 0) throw new AiException("Plików tych zdjęć nie ma już na dysku. Dodaj zdjęcia jeszcze raz.");
+            if (paths.Count == 0) throw new AiException(T("Plików tych zdjęć nie ma już na dysku. Dodaj zdjęcia jeszcze raz."));
             // Zdjęcia przygotowuje osobny wątek STA, żeby okno się nie zacinało.
             var images = await Photos.RunSta(() => paths.Select(Photos.ForAi).ToList());
             using var ai = AiClient.From(settings);
@@ -749,13 +753,13 @@ public partial class MainWindow : Window
             ledger.FillName(l);
             if (l.Status == "Szkic") l.Status = "Gotowe";
             if (reply.Notice is not null) ShowNotice(l, reply.Notice, false, false);
-            Say("Ogłoszenie gotowe. Sprawdź je przed wystawieniem.");
+            Say(T("Ogłoszenie gotowe. Sprawdź je przed wystawieniem."));
         }
-        catch (OperationCanceledException) { Say("Przerwano"); }
-        catch (AiException x) { ShowNotice(l, x.Message, true, x.Status is not null || x.Message.Contains("Ustawieniach")); }
+        catch (OperationCanceledException) { Say(T("Przerwano")); }
+        catch (AiException x) { ShowNotice(l, x.Message, true, x.Status is not null || x.Message.Contains(T("Ustawieniach"))); }
         catch (Exception x) when (x is IOException or InvalidOperationException or NotSupportedException)
         {
-            ShowNotice(l, "Nie udało się przygotować ogłoszenia: " + x.Message, true, false);
+            ShowNotice(l, T("Nie udało się przygotować ogłoszenia: ") + x.Message, true, false);
         }
         finally
         {
@@ -773,8 +777,8 @@ public partial class MainWindow : Window
         if (!Copy(Prompt.System(settings, settings.WebSearch) + "\n\n" + Prompt.User(l), null)) return;
         Open("https://gemini.google.com/app");
         OpenFolder(l);
-        var answer = Dialog.Ask(this, "Generowanie przez czat w przeglądarce",
-            "1. Instrukcja jest już w schowku. Wklej ją w Gemini, ChatGPT lub innym czacie.\n2. Dodaj zdjęcia z otwartego folderu i wyślij.\n3. Skopiuj całą odpowiedź i wklej ją poniżej.", "Uzupełnij ogłoszenie");
+        var answer = Dialog.Ask(this, T("Generowanie przez czat w przeglądarce"),
+            T("1. Instrukcja jest już w schowku. Wklej ją w Gemini, ChatGPT lub innym czacie.\n2. Dodaj zdjęcia z otwartego folderu i wyślij.\n3. Skopiuj całą odpowiedź i wklej ją poniżej."), T("Uzupełnij ogłoszenie"));
         if (string.IsNullOrWhiteSpace(answer)) return;
         try
         {
@@ -782,7 +786,7 @@ public partial class MainWindow : Window
             ledger.FillName(l);
             if (l.Status == "Szkic") l.Status = "Gotowe";
             HideNotice();
-            Say("Ogłoszenie gotowe. Sprawdź je przed wystawieniem.");
+            Say(T("Ogłoszenie gotowe. Sprawdź je przed wystawieniem."));
         }
         catch (AiException x) { ShowNotice(l, x.Message, true, false); }
     }
@@ -790,7 +794,7 @@ public partial class MainWindow : Window
     void UpdateGenerating()
     {
         var busy = generating is not null;
-        GenerateButton.Content = busy ? "Przerwij" : "Wygeneruj ogłoszenie i cenę";
+        GenerateButton.Content = busy ? T("Przerwij") : T("Wygeneruj ogłoszenie i cenę");
         GenerateButton.Style = (Style)FindResource(busy ? typeof(Button) : "Primary");
         ManualButton.Visibility = busy ? Visibility.Collapsed : Visibility.Visible;
         Progress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
@@ -798,7 +802,7 @@ public partial class MainWindow : Window
     }
 
     void UpdateProgressText() =>
-        ProgressText.Text = (generating == current ? progressStatus : "AI przygotowuje teraz ogłoszenie innego przedmiotu.") + $" {elapsed.Elapsed.TotalSeconds:0} s";
+        ProgressText.Text = (generating == current ? progressStatus : T("AI przygotowuje teraz ogłoszenie innego przedmiotu.")) + $" {elapsed.Elapsed.TotalSeconds:0} s";
 
     void ShowNotice(Listing l, string text, bool error, bool settingsButton)
     {
@@ -819,12 +823,12 @@ public partial class MainWindow : Window
     {
         SourceLinks.Children.Clear();
         if (current?.Valuation is not { } v) return;
-        QuickText.Text = $"{Prompt.Money(v.Quick)} {v.Currency}";
-        BestText.Text = $"{Prompt.Money(v.Recommended)} {v.Currency}";
-        MaxText.Text = $"{Prompt.Money(v.Max)} {v.Currency}";
-        ValuationNote.Text = (v.Confidence.Length > 0 ? $"Pewność: {v.Confidence}. " : "")
-            + (v.UsedWeb ? "AI szukało cen w internecie." : v.Model == "czat w przeglądarce" ? "Wycena z czatu, program nie zna jej źródeł." : "Szacunek z wiedzy AI, bez sprawdzania aktualnych ofert.")
-            + $" Model: {v.Model}.";
+        QuickText.Text = Amount.With(Prompt.Money(v.Quick), v.Currency);
+        BestText.Text = Amount.With(Prompt.Money(v.Recommended), v.Currency);
+        MaxText.Text = Amount.With(Prompt.Money(v.Max), v.Currency);
+        ValuationNote.Text = (v.Confidence.Length > 0 ? F($"Pewność: {T(v.Confidence)}. ") : "")
+            + (v.UsedWeb ? T("AI szukało cen w internecie.") : v.Model == "czat w przeglądarce" ? T("Wycena z czatu, program nie zna jej źródeł.") : T("Szacunek z wiedzy AI, bez sprawdzania aktualnych ofert."))
+            + F($" Model: {T(v.Model)}.");
         foreach (var src in v.Sources)
         {
             var b = new Button { Content = src.Title.Length > 40 ? src.Title[..40] + "…" : src.Title, Style = (Style)FindResource("Ghost"), FontSize = 12.5, ToolTip = src.Url };
@@ -848,7 +852,7 @@ public partial class MainWindow : Window
     {
         var left = (current?.Missing.Count ?? 0) + (current?.PhotoTips.Count ?? 0);
         TipsButton.Visibility = left > 0 ? Visibility.Visible : Visibility.Collapsed;
-        TipsButton.Content = $"Do uzupełnienia: {left}";
+        TipsButton.Content = F($"Do uzupełnienia: {left}");
     }
 
     (object? Popup, long At) closed;
@@ -864,7 +868,7 @@ public partial class MainWindow : Window
         popup.IsOpen = true;
     }
 
-    void SetPrice(Func<Valuation, decimal> pick) { if (current?.Valuation is { } v) { current.Price = Prompt.Money(pick(v)); Say("Cena ustawiona: " + current.DisplayPrice); } }
+    void SetPrice(Func<Valuation, decimal> pick) { if (current?.Valuation is { } v) { current.Price = Prompt.Money(pick(v)); Say(T("Cena ustawiona: ") + current.DisplayPrice); } }
     void UseQuick_Click(object s, RoutedEventArgs e) => SetPrice(v => v.Quick);
     void UseRecommended_Click(object s, RoutedEventArgs e) => SetPrice(v => v.Recommended);
     void UseMax_Click(object s, RoutedEventArgs e) => SetPrice(v => v.Max);
@@ -877,33 +881,33 @@ public partial class MainWindow : Window
 
     // ---------- Kopiowanie i wystawianie ----------
 
-    void CopyTitle_Click(object s, RoutedEventArgs e) => Copy(current!.Title, "Skopiowano tytuł");
-    void CopyDescription_Click(object s, RoutedEventArgs e) => Copy(current!.FullDescription, "Skopiowano opis");
-    void CopyPrice_Click(object s, RoutedEventArgs e) => Copy(current!.Price, "Skopiowano cenę");
+    void CopyTitle_Click(object s, RoutedEventArgs e) => Copy(current!.Title, T("Skopiowano tytuł"));
+    void CopyDescription_Click(object s, RoutedEventArgs e) => Copy(current!.FullDescription, T("Skopiowano opis"));
+    void CopyPrice_Click(object s, RoutedEventArgs e) => Copy(current!.Price, T("Skopiowano cenę"));
 
     void CopyAll_Click(object s, RoutedEventArgs e) => CopyAll(current!);
 
     void CopyAll(Listing l)
     {
-        var rows = new (string, string)[] { ("Kategoria", l.Category), ("Marka", l.Brand), ("Rozmiar", l.Size), ("Stan", l.Condition), ("Kolory", l.Colors), ("Materiał", l.Material), ("Paczka", l.Package), ("Cena", l.Price.Length > 0 ? l.DisplayPrice : "") };
-        Copy($"{l.Title}\r\n\r\n{l.FullDescription}\r\n\r\n" + string.Join("\r\n", rows.Where(r => r.Item2.Length > 0).Select(r => $"{r.Item1}: {r.Item2}")), "Skopiowano całe ogłoszenie");
+        var rows = new (string, string)[] { (T("Kategoria"), l.Category), (T("Marka"), l.Brand), (T("Rozmiar"), l.Size), (T("Stan"), T(l.Condition)), (T("Kolory"), l.Colors), (T("Materiał"), l.Material), (T("Paczka"), T(l.Package)), (T("Cena"), l.Price.Length > 0 ? l.DisplayPrice : "") };
+        Copy($"{l.Title}\r\n\r\n{l.FullDescription}\r\n\r\n" + string.Join("\r\n", rows.Where(r => r.Item2.Length > 0).Select(r => $"{r.Item1}: {r.Item2}")), T("Skopiowano całe ogłoszenie"));
     }
 
     bool Copy(string text, string? done)
     {
-        if (text.Trim().Length == 0) { Say("Nie ma jeszcze czego kopiować"); return false; }
-        try { Clipboard.SetDataObject(text, true); if (done is not null) Say(text.Contains("-- cm") ? done + ". Uzupełnij jeszcze wymiary (-- cm)." : done); return true; }
-        catch (COMException) { Say("Schowek jest zajęty przez inny program. Spróbuj ponownie."); return false; }
+        if (text.Trim().Length == 0) { Say(T("Nie ma jeszcze czego kopiować")); return false; }
+        try { Clipboard.SetDataObject(text, true); if (done is not null) Say(text.Contains("-- cm") ? done + T(". Uzupełnij jeszcze wymiary (-- cm).") : done); return true; }
+        catch (COMException) { Say(T("Schowek jest zajęty przez inny program. Spróbuj ponownie.")); return false; }
     }
 
     void Folder_Click(object s, RoutedEventArgs e) => OpenFolder(current!);
 
     void OpenFolder(Listing l)
     {
-        if (l.Photos.Count == 0) { Say("Ten przedmiot nie ma jeszcze zdjęć"); return; }
-        if (!l.Photos.Any(f => File.Exists(storage.PhotoPath(l, f)))) { Say("Plików tych zdjęć nie ma już na dysku"); return; }
+        if (l.Photos.Count == 0) { Say(T("Ten przedmiot nie ma jeszcze zdjęć")); return; }
+        if (!l.Photos.Any(f => File.Exists(storage.PhotoPath(l, f)))) { Say(T("Plików tych zdjęć nie ma już na dysku")); return; }
         try { Open(storage.ExportPhotos(l)); }
-        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Say("Nie udało się przygotować zdjęć: " + x.Message); }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { Say(T("Nie udało się przygotować zdjęć: ") + x.Message); }
     }
 
     void Publish_Click(object s, RoutedEventArgs e) => Publish(current!);
@@ -912,7 +916,7 @@ public partial class MainWindow : Window
     {
         if (l.Photos.Count > 0) OpenFolder(l);
         Open($"https://{settings.MarketInfo.Domain}/items/new");
-        if (Copy(l.Title, null)) Say("Tytuł jest w schowku. Wklej go, potem wróć po opis i cenę.");
+        if (Copy(l.Title, null)) Say(T("Tytuł jest w schowku. Wklej go, potem wróć po opis i cenę."));
     }
 
     object? toastStep;

@@ -42,8 +42,8 @@ public static class Look
         var mark = new TextBlock { Text = on ? "\uE73E" : "", FontSize = size * 0.4, HorizontalAlignment = HorizontalAlignment.Center };
         mark.SetResourceReference(TextBlock.ForegroundProperty, "Bg");
         mark.SetResourceReference(TextBlock.FontFamilyProperty, "Icons");
-        var b = Tile(size, "G" + color, "G" + color, GroupColors.Names[color], mark);
-        AutomationProperties.SetName(b, "Kolor " + GroupColors.Names[color]);
+        var b = Tile(size, "G" + color, "G" + color, T(GroupColors.Names[color]), mark);
+        AutomationProperties.SetName(b, F($"Kolor {T(GroupColors.Names[color])}"));
         return b;
     }
 
@@ -51,8 +51,8 @@ public static class Look
     {
         var picture = Picture(icon, name, on ? "Bg" : "Text");
         picture.Width = picture.Height = size;
-        var b = Tile(size, on ? color : "Field", on ? color : "Hover", icon == GroupIcons.Letter ? "Pierwsza litera nazwy" : icon, picture);
-        AutomationProperties.SetName(b, "Ikonka " + icon);
+        var b = Tile(size, on ? color : "Field", on ? color : "Hover", icon == GroupIcons.Letter ? T("Pierwsza litera nazwy") : T(icon), picture);
+        AutomationProperties.SetName(b, F($"Ikonka {T(icon)}"));
         return b;
     }
 }
@@ -148,7 +148,7 @@ public class Cover : Grid
 public class GroupItem(string key)
 {
     public string Key { get; } = key;
-    public string Text => Key switch { "" => "Bez grupy", GroupBadge.New => "Nowa grupa…", _ => Key };
+    public string Text => Key switch { "" => T("Bez grupy"), GroupBadge.New => T("Nowa grupa…"), _ => Key };
     public override string ToString() => Text;
 }
 

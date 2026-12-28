@@ -59,7 +59,7 @@ public partial class App : Application
         DispatcherUnhandledException += (_, a) =>
         {
             a.Handled = true;
-            Dialog.Show(MainWindow, "Coś poszło nie tak", a.Exception.Message + (Log(a.Exception) ? "\n\nSzczegóły są w pliku bledy.txt w folderze z danymi." : ""), "OK", null);
+            Dialog.Show(MainWindow, T("Coś poszło nie tak"), a.Exception.Message + (Log(a.Exception) ? F($"\n\nSzczegóły są w pliku {T("bledy.txt")} w folderze z danymi.") : ""), "OK", null);
         };
         try
         {
@@ -70,7 +70,7 @@ public partial class App : Application
         }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show("Nie można otworzyć folderu z danymi: " + x.Message, "Vntd Wardrobe");
+            MessageBox.Show(T("Nie można otworzyć folderu z danymi: ") + x.Message, "Vntd Wardrobe");
             Shutdown();
         }
     }
@@ -89,7 +89,7 @@ public partial class App : Application
     {
         try
         {
-            var file = Path.Combine(root, "bledy.txt");
+            var file = Path.Combine(root, T("bledy.txt"));
             if (File.Exists(file) && new FileInfo(file).Length > 500_000) File.Delete(file);
             File.AppendAllText(file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}, wersja {GetType().Assembly.GetName().Version?.ToString(3)}\n{x}\n\n");
             return true;

@@ -1,5 +1,7 @@
 # Vntd Wardrobe
 
+*English below.*
+
 Program na Windows: wrzucasz zdjęcia rzeczy, AI pisze ogłoszenie na Vinted i szacuje cenę.
 
 Pobierz `VntdWardrobe.exe` z [najnowszego wydania](https://github.com/Exoriem/VntdWardrobe/releases/latest) i uruchom. Nic nie trzeba instalować.
@@ -39,7 +41,8 @@ Niezależny projekt, niezwiązany z firmą Vinted.
 - Prawy przycisk na przedmiocie albo grupie otwiera menu: zmiana statusu, wystawianie, kopiowanie, usuwanie i inne.
 - Przeciągnij przedmiot z listy na grupę po lewej, żeby go przenieść. Przeciągnij grupę, żeby zmienić kolejność.
 - Kolor tła rzeczy to jej status: fiolet na stanie, żółty wystawione, zielony sprzedane. Każda grupa ma własny kolor, zmienisz go prawym przyciskiem, razem z ikonką.
-- Motyw kolorów (6 ciemnych i jasny) wybierzesz w Ustawieniach.
+- **Język:** polski albo angielski, do wyboru w Ustawieniach, w zakładce „Wygląd i język”. Przy pierwszym uruchomieniu program bierze polski, gdy Windows jest po polsku, a w innym wypadku angielski. Zmiana języka czyści historię cofania. Język ogłoszeń ustawia się osobno, w zakładce „Ogłoszenia”.
+- Motyw kolorów (6 ciemnych i jasny) wybierzesz w tej samej zakładce.
 - Program nie loguje się na Vinted i niczego sam nie wystawia. Otwiera stronę dodawania i przygotowuje teksty oraz ponumerowane zdjęcia.
 - Dane są w `%LOCALAPPDATA%\VntdWardrobe`. Klucz jest zaszyfrowany przez Windows. Dane ze starszej wersji (folder `VintedWardrobe`) program przenosi sam.
 - Emoji w oknie programu są jednokolorowe, na Vinted będą kolorowe.
@@ -47,4 +50,17 @@ Niezależny projekt, niezwiązany z firmą Vinted.
 
 ## Dla programisty
 
-`dotnet test tests` uruchamia testy, `.\build.ps1` buduje plik .exe. Instrukcja dla AI jest w `src\Prompt.cs`.
+`dotnet test tests` uruchamia testy, `.\build.ps1` buduje plik .exe. Instrukcja dla AI jest w `src\Prompt.cs`, a jej angielska wersja w `src\PromptEnglish.cs`. Angielskie teksty programu są w `src\English.cs`. Kluczem jest polski tekst z kodu, a test pilnuje, żeby żadnego nie brakowało.
+
+## English
+
+A Windows app for Vinted sellers: drop in photos of an item, AI writes the listing and estimates the price. It also tracks what you spent, sold and earned.
+
+- Download `VntdWardrobe.exe` from the [latest release](https://github.com/Exoriem/VntdWardrobe/releases/latest) and run it. There is nothing to install.
+- The app starts in English unless your Windows is in Polish. You can change the language in Settings, under “Look and language”.
+- To generate with one click, add an API key in Settings, under “AI agent” (Gemini, OpenAI, Claude or your own server). Without a key, the app prepares a prompt for a chat in your browser.
+- Market, currency and listing language are in Settings, under “Listings”.
+- The app does not sign in to Vinted or publish anything by itself.
+- Your data stays in `%LOCALAPPDATA%\VntdWardrobe`. Photos go to the AI provider only when you click generate.
+
+An independent project, not affiliated with Vinted.

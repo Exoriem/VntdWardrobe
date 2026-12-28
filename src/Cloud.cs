@@ -37,7 +37,7 @@ public static class Cloud
         void Add(string name, string? folder) { if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder) && !found.Exists(f => f.Name == name)) found.Add(new(name, folder)); }
         void Try(Action look) { try { look(); } catch (Exception x) when (x is IOException or UnauthorizedAccessException or JsonException or System.Security.SecurityException or InvalidOperationException) { } }
 
-        string[] mine = ["Mój dysk", "My Drive"];
+        string[] mine = ["Mój dysk", "My Drive", "Meine Ablage", "Mon Drive", "Můj disk"];
         foreach (var d in DriveInfo.GetDrives())
             Try(() => { if (d.IsReady && d.VolumeLabel == "Google Drive") foreach (var m in mine) Add("Dysk Google", Path.Combine(d.Name, m)); });
         // Dysk Google w trybie „kopia lustrzana” trzyma pliki w folderze użytkownika.
@@ -63,7 +63,7 @@ public static class Cloud
     public static string Folder(string name, string saved)
     {
         var root = Places().Find(p => p.Name == name)?.Folder ?? saved;
-        if (!Directory.Exists(root)) throw new IOException($"Nie widać folderu „{name}”. Sprawdź, czy program dysku jest uruchomiony i zalogowany.");
+        if (!Directory.Exists(root)) throw new IOException(F($"Nie widać folderu „{T(name)}”. Sprawdź, czy program dysku jest uruchomiony i zalogowany."));
         return Path.Combine(root, FolderName);
     }
 

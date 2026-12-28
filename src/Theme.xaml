@@ -37,9 +37,11 @@
   </Style>
 
   <!-- ===== Status w kolorze ===== -->
+  <l:Translated x:Key="Translated"/>
+  <DataTemplate x:Key="TranslatedItem"><TextBlock Text="{Binding Converter={StaticResource Translated}}" TextTrimming="CharacterEllipsis"/></DataTemplate>
   <DataTemplate x:Key="StatusItem">
     <Border CornerRadius="6" Padding="8,2,8,3" HorizontalAlignment="Left" l:Paint.Status="{Binding}">
-      <TextBlock Text="{Binding}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Bg}"/>
+      <TextBlock Text="{Binding Converter={StaticResource Translated}}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Bg}"/>
     </Border>
   </DataTemplate>
 
@@ -297,13 +299,13 @@
     <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></Setter.Value></Setter>
     <Setter Property="ItemContainerStyle"><Setter.Value><Style TargetType="ListBoxItem">
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Margin" Value="0,0,5,5"/><Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+      <Setter Property="AutomationProperties.Name" Value="{Binding Text}"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
         <Grid>
           <Border CornerRadius="8" l:Paint.Soft="{Binding Color}"/>
           <Border x:Name="on" CornerRadius="8" l:Paint.Solid="{Binding Color}" Opacity="0"/>
           <StackPanel Orientation="Horizontal" Margin="10,6,10,7">
-            <TextBlock x:Name="name" Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"/>
+            <TextBlock x:Name="name" Text="{Binding Text}" FontSize="12.5" FontWeight="SemiBold"/>
             <TextBlock x:Name="count" Text="{Binding Count}" FontSize="12.5" Margin="6,0,0,0" l:Paint.Solid="{Binding Color}" Visibility="{Binding Count, Converter={StaticResource ShowIfSet}}"/>
             <TextBlock x:Name="count2" Text="{Binding Count}" FontSize="12.5" Margin="6,0,0,0" Foreground="{DynamicResource Bg}" Visibility="Collapsed"/>
           </StackPanel>

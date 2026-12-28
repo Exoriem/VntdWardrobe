@@ -14,8 +14,8 @@
   <DockPanel>
     <DockPanel DockPanel.Dock="Top" Margin="32,20,32,14">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-        <Button x:Name="RenameButton" Style="{StaticResource Ghost}" Padding="10,8" Click="EditGroup_Click" Margin="0,0,8,0" AutomationProperties.Name="Edytuj grupę" ToolTip="Nazwa, ikonka i kolor"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE70F;" Margin="0,0,8,0"/><TextBlock Text="Edytuj grupę" Foreground="{DynamicResource Muted}"/></StackPanel></Button>
-        <ComboBox x:Name="Period" Width="160" SelectionChanged="Filter_Changed" AutomationProperties.Name="Okres"/>
+        <Button x:Name="RenameButton" Style="{StaticResource Ghost}" Padding="10,8" Click="EditGroup_Click" Margin="0,0,8,0" AutomationProperties.Name="{l:T 'Edytuj grupę'}" ToolTip="{l:T 'Nazwa, ikonka i kolor'}"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE70F;" Margin="0,0,8,0"/><TextBlock Text="{l:T 'Edytuj grupę'}" Foreground="{DynamicResource Muted}"/></StackPanel></Button>
+        <ComboBox x:Name="Period" Width="160" SelectionChanged="Filter_Changed" AutomationProperties.Name="{l:T 'Okres'}"/>
       </StackPanel>
       <Border x:Name="HeadingTile" Width="38" Height="38" CornerRadius="9" Margin="0,0,13,0" VerticalAlignment="Center"><Grid>
         <Path x:Name="HeadingShape" Width="24" Height="24" Stroke="{DynamicResource Bg}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -28,23 +28,23 @@
     <Border x:Name="Quick" DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="10" Margin="32,0,32,14" KeyDown="Quick_KeyDown">
       <StackPanel><Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="2*"/><ColumnDefinition Width="124"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <Button Width="46" Height="40" Padding="0" Margin="0,0,10,0" Click="QuickPhoto_Click" ToolTip="Dodaj zdjęcia przedmiotu. Możesz je też przeciągnąć albo wkleić (Ctrl+V)." AutomationProperties.Name="Zdjęcia zakupu">
+        <Button Width="46" Height="40" Padding="0" Margin="0,0,10,0" Click="QuickPhoto_Click" ToolTip="{l:T 'Dodaj zdjęcia przedmiotu. Możesz je też przeciągnąć albo wkleić (Ctrl+V).'}" AutomationProperties.Name="{l:T 'Zdjęcia zakupu'}">
           <TextBlock Style="{StaticResource Icon}" FontSize="17" Foreground="{DynamicResource Accent}" Text="&#xE722;" HorizontalAlignment="Center"/>
         </Button>
-        <TextBox x:Name="QuickName" Grid.Column="1" Margin="0,0,10,0" Tag="Nazwa przedmiotu" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" TextChanged="QuickName_Changed" AutomationProperties.Name="Nazwa przedmiotu"/>
-        <TextBox x:Name="QuickCost" Grid.Column="2" Margin="0,0,10,0" Text="{Binding Cost, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" ToolTip="Za ile kupione" AutomationProperties.Name="Koszt"/>
-        <l:GroupPicker x:Name="QuickGroup" Grid.Column="3" Margin="0,0,10,0" Group="{Binding Group}" AutomationProperties.Name="Grupa zakupu"/>
-        <Button Grid.Column="4" Style="{StaticResource Primary}" Padding="18,0" Height="40" Click="QuickAdd_Click" ToolTip="Enter">Dodaj przedmiot</Button>
+        <TextBox x:Name="QuickName" Grid.Column="1" Margin="0,0,10,0" Tag="{l:T 'Nazwa przedmiotu'}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" TextChanged="QuickName_Changed" AutomationProperties.Name="{l:T 'Nazwa przedmiotu'}"/>
+        <TextBox x:Name="QuickCost" Grid.Column="2" Margin="0,0,10,0" Text="{Binding Cost, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" ToolTip="{l:T 'Za ile kupione'}" AutomationProperties.Name="{l:T 'Koszt'}"/>
+        <l:GroupPicker x:Name="QuickGroup" Grid.Column="3" Margin="0,0,10,0" Group="{Binding Group}" AutomationProperties.Name="{l:T 'Grupa zakupu'}"/>
+        <Button Grid.Column="4" Style="{StaticResource Primary}" Padding="18,0" Height="40" Click="QuickAdd_Click" ToolTip="Enter" Content="{l:T 'Dodaj przedmiot'}"/>
       </Grid>
       <!-- Zdjęcia dodawanej rzeczy -->
       <DockPanel x:Name="QuickStrip" Margin="0,10,0,0" Visibility="{Binding Photos.Count, Converter={StaticResource Has}}">
-        <Button x:Name="SplitButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="12,8" Margin="10,0,0,0" VerticalAlignment="Center" Click="Split_Click" ToolTip="Doda tyle przedmiotów, ile jest zdjęć, z tym samym kosztem i grupą">Każde zdjęcie to osobny przedmiot</Button>
+        <Button x:Name="SplitButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="12,8" Margin="10,0,0,0" VerticalAlignment="Center" Click="Split_Click" ToolTip="{l:T 'Doda tyle przedmiotów, ile jest zdjęć, z tym samym kosztem i grupą'}" Content="{l:T 'Każde zdjęcie to osobny przedmiot'}"/>
         <ItemsControl x:Name="QuickPhotos" ItemsSource="{Binding Photos}">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate><DataTemplate>
             <Grid Width="62" Height="62" Margin="0,0,8,0">
               <l:Cover Id="{Binding DataContext.Id, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Photo="{Binding}"/>
-              <Button Style="{StaticResource Tile}" Width="22" Height="22" Padding="0" Margin="3" HorizontalAlignment="Right" VerticalAlignment="Top" Click="QuickRemove_Click" ToolTip="Usuń to zdjęcie" AutomationProperties.Name="Usuń zdjęcie zakupu"><TextBlock Style="{StaticResource Icon}" FontSize="9" Text="&#xE711;"/></Button>
+              <Button Style="{StaticResource Tile}" Width="22" Height="22" Padding="0" Margin="3" HorizontalAlignment="Right" VerticalAlignment="Top" Click="QuickRemove_Click" ToolTip="{l:T 'Usuń to zdjęcie'}" AutomationProperties.Name="{l:T 'Usuń zdjęcie zakupu'}"><TextBlock Style="{StaticResource Icon}" FontSize="9" Text="&#xE711;"/></Button>
             </Grid>
           </DataTemplate></ItemsControl.ItemTemplate>
         </ItemsControl>
@@ -55,21 +55,21 @@
     <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="26,18,26,14" Margin="32,0,32,14">
       <Grid Height="136">
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="190"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <StackPanel VerticalAlignment="Center" Margin="0,0,24,4" ToolTip="Cena sprzedaży minus koszt tych samych rzeczy">
-          <TextBlock Text="Zysk ze sprzedanych" Foreground="{DynamicResource Muted}"/>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,24,4" ToolTip="{l:T 'Cena sprzedaży minus koszt tych samych rzeczy'}">
+          <TextBlock Text="{l:T 'Zysk ze sprzedanych'}" Foreground="{DynamicResource Muted}"/>
           <TextBlock x:Name="ProfitText" Style="{StaticResource Figure}" FontSize="42" Margin="0,0,0,2"/>
           <TextBlock x:Name="ProfitNote" Foreground="{DynamicResource Muted}" FontSize="12.5"/>
         </StackPanel>
-        <l:ProfitChart x:Name="Chart" Grid.Column="1" Margin="6,0,20,0" AutomationProperties.Name="Zysk w kolejnych miesiącach"/>
+        <l:ProfitChart x:Name="Chart" Grid.Column="1" Margin="6,0,20,0" AutomationProperties.Name="{l:T 'Zysk w kolejnych miesiącach'}"/>
         <Border Grid.Column="2" BorderBrush="{DynamicResource Edge}" BorderThickness="1,0,0,0" Padding="26,0,0,0" Margin="0,0,0,4">
           <Grid VerticalAlignment="Center">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto" MinWidth="86"/></Grid.ColumnDefinitions>
             <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-            <StackPanel Margin="0,0,24,12"><TextBlock Text="Wydane na towar"/><TextBlock x:Name="SpentNote" Foreground="{DynamicResource Muted}" FontSize="12"/></StackPanel>
+            <StackPanel Margin="0,0,24,12"><TextBlock Text="{l:T 'Wydane na towar'}"/><TextBlock x:Name="SpentNote" Foreground="{DynamicResource Muted}" FontSize="12"/></StackPanel>
             <TextBlock x:Name="Spent" Grid.Column="1" Style="{StaticResource Figure}" TextAlignment="Right"/>
-            <StackPanel Grid.Row="1" Margin="0,0,24,12"><TextBlock Text="Sprzedane za" Foreground="{DynamicResource Good}"/><TextBlock x:Name="RevenueNote" Foreground="{DynamicResource Muted}" FontSize="12"/></StackPanel>
+            <StackPanel Grid.Row="1" Margin="0,0,24,12"><TextBlock Text="{l:T 'Sprzedane za'}" Foreground="{DynamicResource Good}"/><TextBlock x:Name="RevenueNote" Foreground="{DynamicResource Muted}" FontSize="12"/></StackPanel>
             <TextBlock x:Name="Revenue" Foreground="{DynamicResource Good}" Grid.Row="1" Grid.Column="1" Style="{StaticResource Figure}" TextAlignment="Right"/>
-            <StackPanel Grid.Row="2" Margin="0,0,24,0" ToolTip="Koszt rzeczy, które jeszcze się nie sprzedały"><TextBlock Text="Leży w towarze" Foreground="{DynamicResource Idle}"/><TextBlock x:Name="FrozenNote" Foreground="{DynamicResource Muted}" FontSize="12"/></StackPanel>
+            <StackPanel Grid.Row="2" Margin="0,0,24,0" ToolTip="{l:T 'Koszt rzeczy, które jeszcze się nie sprzedały'}"><TextBlock Text="{l:T 'Leży w towarze'}" Foreground="{DynamicResource Idle}"/><TextBlock x:Name="FrozenNote" Foreground="{DynamicResource Muted}" FontSize="12"/></StackPanel>
             <TextBlock x:Name="Frozen" Foreground="{DynamicResource Idle}" Grid.Row="2" Grid.Column="1" Style="{StaticResource Figure}" TextAlignment="Right"/>
           </Grid>
         </Border>
@@ -78,19 +78,19 @@
 
     <!-- Filtry -->
     <DockPanel DockPanel.Dock="Top" Margin="32,0,32,10">
-      <Button x:Name="ReverseButton" DockPanel.Dock="Right" Width="38" Height="37" Padding="0" Margin="6,0,0,0" Click="Reverse_Click" ToolTip="Odwróć sortowanie" AutomationProperties.Name="Odwróć sortowanie"><TextBlock Style="{StaticResource Icon}" Text="&#xE8CB;"/></Button>
-      <ComboBox x:Name="Sort" DockPanel.Dock="Right" Width="196" Margin="8,0,0,0" SelectionChanged="Sort_Changed" AutomationProperties.Name="Sortowanie"/>
-      <TextBox x:Name="Find" Tag="Szukaj w towarze" l:Hint.Icon="&#xE721;" TextChanged="Find_Changed" KeyDown="Find_KeyDown" AutomationProperties.Name="Szukaj w towarze"/>
+      <Button x:Name="ReverseButton" DockPanel.Dock="Right" Width="38" Height="37" Padding="0" Margin="6,0,0,0" Click="Reverse_Click" ToolTip="{l:T 'Odwróć sortowanie'}" AutomationProperties.Name="{l:T 'Odwróć sortowanie'}"><TextBlock Style="{StaticResource Icon}" Text="&#xE8CB;"/></Button>
+      <ComboBox x:Name="Sort" DockPanel.Dock="Right" Width="196" Margin="8,0,0,0" SelectionChanged="Sort_Changed" AutomationProperties.Name="{l:T 'Sortowanie'}"/>
+      <TextBox x:Name="Find" Tag="{l:T 'Szukaj w towarze'}" l:Hint.Icon="&#xE721;" TextChanged="Find_Changed" KeyDown="Find_KeyDown" AutomationProperties.Name="{l:T 'Szukaj w towarze'}"/>
     </DockPanel>
     <DockPanel DockPanel.Dock="Top" Margin="32,0,32,7">
-      <Button x:Name="PickedButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="10,5" Margin="8,0,0,5" VerticalAlignment="Top" Visibility="Collapsed" Click="Picked_Click" ToolTip="Odznacz (Esc)" AutomationProperties.Name="Odznacz wszystkie"><StackPanel Orientation="Horizontal"><TextBlock x:Name="PickedText" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/><TextBlock Style="{StaticResource Icon}" FontSize="10" Text="&#xE711;" Margin="9,1,0,0"/></StackPanel></Button>
-      <ListBox x:Name="Show" Style="{StaticResource Chips}" SelectionChanged="Filter_Changed" AutomationProperties.Name="Filtr towaru"/>
+      <Button x:Name="PickedButton" DockPanel.Dock="Right" Style="{StaticResource Ghost}" Padding="10,5" Margin="8,0,0,5" VerticalAlignment="Top" Visibility="Collapsed" Click="Picked_Click" ToolTip="{l:T 'Odznacz (Esc)'}" AutomationProperties.Name="{l:T 'Odznacz wszystkie'}"><StackPanel Orientation="Horizontal"><TextBlock x:Name="PickedText" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/><TextBlock Style="{StaticResource Icon}" FontSize="10" Text="&#xE711;" Margin="9,1,0,0"/></StackPanel></Button>
+      <ListBox x:Name="Show" Style="{StaticResource Chips}" SelectionChanged="Filter_Changed" AutomationProperties.Name="{l:T 'Filtr towaru'}"/>
     </DockPanel>
 
     <Grid Margin="32,0,22,0">
       <TextBlock x:Name="Empty" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" LineHeight="23" Margin="0,14"/>
       <ListBox x:Name="List" Background="Transparent" BorderThickness="0" Padding="0" SelectionMode="Extended" KeyDown="List_KeyDown" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" VirtualizingStackPanel.CleanUpVirtualizedItem="List_CleanUp"
-               ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Towar">
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{l:T 'Towar'}">
         <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource TintedRow}"><Setter Property="l:Paint.StatusSoft" Value="{Binding Status}"/></Style></ListBox.ItemContainerStyle>
         <ListBox.ItemTemplate><DataTemplate>
           <Grid>
@@ -103,12 +103,12 @@
                 <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource Muted}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
               </DockPanel>
             </StackPanel>
-            <TextBox x:Name="cost" Grid.Column="2" Width="84" Style="{StaticResource Quiet}" Text="{Binding Cost, UpdateSourceTrigger=PropertyChanged}" Tag="Koszt" ToolTip="Za ile kupione" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="Koszt na liście"/>
+            <TextBox x:Name="cost" Grid.Column="2" Width="84" Style="{StaticResource Quiet}" Text="{Binding Cost, UpdateSourceTrigger=PropertyChanged}" Tag="{l:T 'Koszt'}" ToolTip="{l:T 'Za ile kupione'}" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.Name="{l:T 'Koszt na liście'}"/>
             <l:InlineSale Grid.Column="3" Sold="{Binding IsSold, Mode=OneWay}" VerticalAlignment="Center" Margin="0,0,8,0"><StackPanel>
               <TextBlock Style="{StaticResource Tone}" Text="{Binding Result}" Visibility="{Binding Result, Converter={StaticResource Has}}"/>
               <TextBlock Text="{Binding ResultNote}" Foreground="{DynamicResource Muted}" FontSize="12.5"/>
             </StackPanel></l:InlineSale>
-            <ComboBox x:Name="status" Grid.Column="4" Width="136" Background="Transparent" BorderBrush="Transparent" ItemTemplate="{StaticResource StatusItem}" ItemsSource="{x:Static l:Purchase.Statuses}" SelectedItem="{Binding Status}" VerticalAlignment="Center" AutomationProperties.Name="Status towaru"/>
+            <ComboBox x:Name="status" Grid.Column="4" Width="136" Background="Transparent" BorderBrush="Transparent" ItemTemplate="{StaticResource StatusItem}" ItemsSource="{x:Static l:Purchase.Statuses}" SelectedItem="{Binding Status}" VerticalAlignment="Center" AutomationProperties.Name="{l:T 'Status towaru'}"/>
           </Grid>
         </DataTemplate></ListBox.ItemTemplate>
       </ListBox>

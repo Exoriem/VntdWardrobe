@@ -6,9 +6,12 @@ using System.Text.RegularExpressions;
 namespace VntdWardrobe;
 
 /// <summary>Gotowa instrukcja dla AI oraz odczyt jego odpowiedzi do pól ogłoszenia.</summary>
-public static class Prompt
+public static partial class Prompt
 {
-    public static string System(AppSettings s, bool web)
+    /// <summary>Instrukcja jest w języku programu, bo użytkownik może ją przeczytać i wkleić do czatu. W tym samym języku są rady od AI.</summary>
+    public static string System(AppSettings s, bool web) => Lang.English ? InEnglish(s, web) : InPolish(s, web);
+
+    static string InPolish(AppSettings s, bool web)
     {
         var m = s.MarketInfo;
         var sb = new StringBuilder();
@@ -40,6 +43,7 @@ public static class Prompt
             - Podpowiedz, z czym nosić lub do czego używać. Ton konkretny, ludzki i rzeczowy.
             - Długość opisu: {(s.Length == "Rozbudowany" ? "12-18" : "7-11")} linii, podzielonych pustymi liniami na sekcje.
             """);
+        if (s.Length == "Krótki" && s.Language != "polski") sb.AppendLine("- Nazwy linii (Stan, Rozmiar z metki, Wymiary) też zapisz w języku ogłoszenia.");
         sb.AppendLine(s.Emoji ? "- Używaj oszczędnie emoji (3-6) jako znaczników linii." : "- Nie używaj emoji.");
         sb.AppendLine(s.Hashtags
             ? $"- Hashtagi: dokładnie {s.HashtagCount}, małymi literami, bez spacji. Mieszaj ogólne i niszowe, wszystkie zgodne z przedmiotem. Zwróć je tylko w polu hashtags, nie w opisie."
@@ -106,15 +110,15 @@ public static class Prompt
 
     public static string User(Listing l)
     {
-        var sb = new StringBuilder("Przygotuj ogłoszenie dla przedmiotu ze zdjęć. Wszystkie zdjęcia pokazują tę samą ofertę.\n");
+        var sb = new StringBuilder(T("Przygotuj ogłoszenie dla przedmiotu ze zdjęć. Wszystkie zdjęcia pokazują tę samą ofertę.\n"));
         var fresh = Fresh(l);
         var name = l.Owner?.Name.Trim() ?? "";
         // Nazwa przejęta z tytułu od AI nie jest już wiedzą sprzedającego.
-        if (name.Length > 0 && (fresh || name != l.Title.Trim())) sb.Append("Nazwa u sprzedającego: ").Append(name).Append('\n');
+        if (name.Length > 0 && (fresh || name != l.Title.Trim())) sb.Append(T("Nazwa u sprzedającego: ")).Append(name).Append('\n');
         if (fresh)
-            foreach (var (what, value) in new[] { ("Marka", l.Brand), ("Rozmiar", l.Size), ("Stan", l.Condition), ("Kolory", l.Colors), ("Materiał", l.Material) })
-                if (value.Trim().Length > 0) sb.Append(what).Append(" podany przez sprzedającego: ").Append(value.Trim()).Append('\n');
-        sb.Append("Notatki sprzedającego: ").Append(string.IsNullOrWhiteSpace(l.Hints) ? "brak" : l.Hints.Trim());
+            foreach (var (what, value) in new[] { ("Marka", l.Brand), ("Rozmiar", l.Size), ("Stan", T(l.Condition)), ("Kolory", l.Colors), ("Materiał", l.Material) })
+                if (value.Trim().Length > 0) sb.Append(T(what)).Append(T(" podany przez sprzedającego: ")).Append(value.Trim()).Append('\n');
+        sb.Append(T("Notatki sprzedającego: ")).Append(string.IsNullOrWhiteSpace(l.Hints) ? T("brak") : l.Hints.Trim());
         return sb.ToString();
     }
 
@@ -129,7 +133,7 @@ public static class Prompt
         var title = Str(r, "title");
         var description = Str(r, "description");
         if (title.Length == 0 || description.Length == 0)
-            throw new AiException("AI zwróciło niepełne ogłoszenie (brak tytułu lub opisu). Spróbuj ponownie albo wybierz mocniejszy model.");
+            throw new AiException(T("AI zwróciło niepełne ogłoszenie (brak tytułu lub opisu). Spróbuj ponownie albo wybierz mocniejszy model."));
 
         // Cena jest sprawdzana przed zmianą pól, żeby błąd nie zostawił połowy danych.
         Valuation? v = null;
@@ -145,7 +149,7 @@ public static class Prompt
                 {
                     Recommended = rec, Min = Math.Min(min, rec), Max = Math.Max(max, rec),
                     Quick = quick > 0 ? Math.Min(quick, rec) : Math.Min(min, rec),
-                    Confidence = Str(p, "confidence").ToLowerInvariant(), Reasoning = Str(p, "reasoning"),
+                    Confidence = Str(p, "confidence").ToLowerInvariant() switch { "low" => "niska", "medium" => "średnia", "high" => "wysoka", var other => other }, Reasoning = Str(p, "reasoning"),
                     SearchPhrase = Str(r, "search_phrase"), UsedWeb = reply.UsedWeb, Sources = reply.Sources,
                     Model = model, Currency = s.MarketInfo.Currency,
                 };
@@ -175,7 +179,7 @@ public static class Prompt
         if (v is not null) l.Price = Money(v.Recommended);
     }
 
-    public static string Money(decimal d) => d.ToString("0.##", CultureInfo.GetCultureInfo("pl-PL"));
+    public static string Money(decimal d) => d.ToString("0.##", Lang.Culture);
 
     static JsonDocument FindJson(string text)
     {
@@ -192,11 +196,12 @@ public static class Prompt
             }
             catch (JsonException) { }
         }
-        throw new AiException("Odpowiedź AI nie zawiera ogłoszenia w oczekiwanym formacie. Spróbuj ponownie albo wybierz inny model.");
+        throw new AiException(T("Odpowiedź AI nie zawiera ogłoszenia w oczekiwanym formacie. Spróbuj ponownie albo wybierz inny model."));
     }
 
+    /// <summary>Odpowiedź bywa po polsku albo po angielsku, a w danych zostaje polska nazwa.</summary>
     static string Pick(string[] options, string value) =>
-        options.FirstOrDefault(o => o.Equals(value, StringComparison.OrdinalIgnoreCase)) ?? "";
+        options.FirstOrDefault(o => o.Equals(value, StringComparison.OrdinalIgnoreCase) || EnglishTexts.All[o].Equals(value, StringComparison.OrdinalIgnoreCase)) ?? "";
 
     static string Str(JsonElement e, string name) =>
         !e.TryGetProperty(name, out var v) ? "" : v.ValueKind switch
