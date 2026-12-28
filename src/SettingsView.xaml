@@ -97,6 +97,10 @@
             <StackPanel Grid.Column="2"><TextBlock Style="{StaticResource Label}" Text="Miesięczny cel zysku"/><TextBox x:Name="Goal" Tag="Np. 1000" AutomationProperties.Name="Miesięczny cel zysku"/></StackPanel>
             <StackPanel Grid.Column="4"><TextBlock Style="{StaticResource Label}" Text="Stały koszt przedmiotu"/><TextBox x:Name="ExtraCost" Tag="Np. 2 za pakowanie" AutomationProperties.Name="Stały koszt przedmiotu"/></StackPanel>
           </Grid>
+          <Grid Margin="0,16,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel><TextBlock Style="{StaticResource Label}" Text="Kółko myszy przesuwa listę o"/><ComboBox x:Name="Wheel" AutomationProperties.Name="Kółko myszy przesuwa listę o"/></StackPanel>
+          </Grid>
           <CheckBox x:Name="CopyPrice" Margin="0,18,0,0">Po sprzedaży wpisz cenę z ogłoszenia</CheckBox>
           <TextBlock Style="{StaticResource Note}" Margin="50,4,0,0" Text="Jeśli przedmiot poszedł taniej, kliknij kwotę na liście i ją popraw."/>
       </StackPanel></ScrollViewer></TabItem>

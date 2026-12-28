@@ -77,7 +77,7 @@ public partial class StockView : UserControl
         QuickGroup.Picked += () => pickedByHand = true;
         GroupChip.Pick = (chip, p) => RowMenu.Open(chip, m => GroupChoices(m, [p]));
         InitDrag();
-        SmoothWheel.Attach(List);
+        SmoothWheel.Attach(List, () => settings.WheelItems);
         findTimer.Tick += (_, _) => Refresh();
         List.SelectionChanged += (_, _) => ShowPicked();
         RowMenu.Attach<Purchase>(List, (m, p) =>

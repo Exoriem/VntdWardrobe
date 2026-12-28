@@ -124,6 +124,8 @@ public class AppSettings
     public int StockSort { get; set; }
     public bool StockSortReversed { get; set; }
     public bool OnTop { get; set; }
+    /// <summary>O ile przedmiotów przesuwa listę jeden ruch kółka. Zero to ustawienie z Windows.</summary>
+    public int WheelItems { get; set; } = 1;
     /// <summary>Nazwa dysku w chmurze, na który idzie automatyczna kopia. Pusta, gdy wyłączona.</summary>
     public string CloudName { get; set; } = "";
     public string CloudRoot { get; set; } = "";

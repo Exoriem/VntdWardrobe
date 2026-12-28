@@ -42,7 +42,8 @@ public static class Motion
 /// <summary>Kółko myszy przewija listę płynnie, zamiast przeskakiwać o całe wiersze.</summary>
 public static class SmoothWheel
 {
-    public static void Attach(ListBox list) => list.Loaded += (_, _) =>
+    /// <param name="rows">O ile wierszy przesuwa jeden ruch kółka. Zero to ustawienie z Windows.</param>
+    public static void Attach(ListBox list, Func<int> rows) => list.Loaded += (_, _) =>
     {
         if (Find(list) is not { Content: UIElement inside } scroll || Attached.Contains(scroll)) return;
         Attached.Add(scroll);
@@ -66,9 +67,17 @@ public static class SmoothWheel
         {
             e.Handled = true;
             var lines = SystemParameters.WheelScrollLines;
-            var by = -e.Delta / 120.0 * (lines < 0 ? scroll.ViewportHeight * 0.9 : lines * 38);
+            var turns = -e.Delta / 120.0;
             if (!moving) at = target = scroll.VerticalOffset;
-            target = Math.Clamp(target + by, 0, scroll.ScrollableHeight);
+            if (rows() is > 0 and var n && Row(inside) is { } row)
+            {
+                var height = row.ActualHeight + row.Margin.Top + row.Margin.Bottom;
+                // Pełny ruch kółka ustawia wiersz równo przy górnej krawędzi. Drobne ruchy płytki dotykowej idą płynnie.
+                if (e.Delta % 120 == 0) target = turns > 0 ? Math.Floor(target / height + 0.02) * height : Math.Ceiling(target / height - 0.02) * height;
+                target += turns * n * height;
+            }
+            else target += turns * (lines < 0 ? scroll.ViewportHeight * 0.9 : lines * 38);
+            target = Math.Clamp(target, 0, scroll.ScrollableHeight);
             if (!SystemParameters.ClientAreaAnimation) { Stop(); scroll.ScrollToVerticalOffset(target); return; }
             if (moving) return;
             moving = true;
@@ -82,10 +91,13 @@ public static class SmoothWheel
 
     static readonly HashSet<ScrollViewer> Attached = [];
 
-    static ScrollViewer? Find(DependencyObject o)
+    static ScrollViewer? Find(DependencyObject o) => First<ScrollViewer>(o, _ => true);
+    static ListBoxItem? Row(DependencyObject o) => First<ListBoxItem>(o, i => i.ActualHeight > 0);
+
+    static T? First<T>(DependencyObject o, Predicate<T> fits) where T : DependencyObject
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++)
-            if (VisualTreeHelper.GetChild(o, i) is var c && (c as ScrollViewer ?? Find(c)) is { } hit) return hit;
+            if (VisualTreeHelper.GetChild(o, i) is var c && (c is T t && fits(t) ? t : First(c, fits)) is { } hit) return hit;
         return null;
     }
 }

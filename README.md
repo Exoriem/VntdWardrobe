@@ -24,6 +24,7 @@ Niezależny projekt, niezwiązany z firmą Vinted.
 - **Karta przedmiotu:** kliknij zdjęcie albo puste miejsce wiersza na liście. Zdjęcia, ogłoszenie, cena i zysk są obok siebie na jednym ekranie. Esc wraca do listy.
 - **Wiele naraz:** Ctrl + klik zaznacza kolejne przedmioty, a Shift + klik wszystkie po drodze. Prawy przycisk zmienia wtedy status, grupę albo usuwa wszystkie zaznaczone, a przeciągnięcie przenosi je razem do grupy.
 - **Zawsze na wierzchu:** pinezka na górnym pasku, obok minimalizowania.
+- **Przewijanie:** w Ustawieniach, w zakładce „Towar i zyski”, wybierzesz, o ile przedmiotów przesuwa listę jeden ruch kółka.
 - **Sortowanie:** wybierz kolejność nad listą, a przycisk ze strzałkami ją odwraca.
 - **Grupy:** przycisk „Nowa” albo „Nowa grupa…” na liście wyboru. Ikonka dobiera się po nazwie, można ją zmienić razem z kolorem.
 - **Rzecz bez zdjęcia** dostaje ikonkę po słowie w nazwie, np. „bluza” albo „buty”, a gdy go nie ma, ikonkę grupy.

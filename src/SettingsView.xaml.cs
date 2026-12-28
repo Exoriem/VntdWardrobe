@@ -49,6 +49,8 @@ public partial class SettingsView : UserControl
         };
         Stale.ItemsSource = StaleOptions.Values;
         Stale.SelectedItem = StaleOptions.GetValueOrDefault(s.StaleDays, StaleOptions[30]);
+        Wheel.ItemsSource = WheelOptions.Values;
+        Wheel.SelectedItem = WheelOptions.GetValueOrDefault(s.WheelItems, WheelOptions[1]);
         Goal.Text = s.MonthlyGoal;
         ExtraCost.Text = s.DefaultExtraCost;
         CopyPrice.IsChecked = s.SoldPriceFromListing;
@@ -61,6 +63,8 @@ public partial class SettingsView : UserControl
     }
 
     static readonly Dictionary<int, string> StaleOptions = new() { [0] = "nigdy", [14] = "14 dniach", [30] = "30 dniach", [60] = "60 dniach", [90] = "90 dniach" };
+
+    static readonly Dictionary<int, string> WheelOptions = new() { [1] = "1 przedmiot", [2] = "2 przedmioty", [3] = "3 przedmioty", [4] = "4 przedmioty", [5] = "5 przedmiotów", [8] = "8 przedmiotów", [0] = "tyle, co w Windows" };
 
     void Provider_Changed(object s, SelectionChangedEventArgs e)
     {
@@ -102,6 +106,7 @@ public partial class SettingsView : UserControl
         settings.Footer = FooterText.Text;
         settings.ExtraInstructions = Extra.Text;
         settings.StaleDays = StaleOptions.FirstOrDefault(o => o.Value == (string?)Stale.SelectedItem, new(settings.StaleDays, "")).Key;
+        settings.WheelItems = WheelOptions.FirstOrDefault(o => o.Value == (string?)Wheel.SelectedItem, new(settings.WheelItems, "")).Key;
         settings.MonthlyGoal = Goal.Text.Trim();
         settings.DefaultExtraCost = ExtraCost.Text.Trim();
         settings.SoldPriceFromListing = CopyPrice.IsChecked == true;
